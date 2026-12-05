@@ -1,0 +1,84 @@
+{% extends "admin/dashboard.html" %}
+{% block title %}Request — {{ req.institution_name }}{% endblock %}
+
+{% block content %}
+<div class="admin-layout">
+  {{ admin_nav() }}
+  <main class="admin-main">
+    <div class="admin-header">
+      <h1>{{ req.institution_name }}</h1>
+      <p>College request — <span class="badge-status badge-status--{{ 'active' if req.status.value == 'APPROVED' else 'pending' }}">{{ req.status.value.replace('_',' ').title() }}</span></p>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--space-6);margin-bottom:var(--space-8);">
+      <div class="card" style="padding:var(--space-6);">
+        <h3 style="font-size:var(--text-sm);font-weight:600;margin-bottom:var(--space-4);">Institution Details</h3>
+        <dl style="display:grid;grid-template-columns:160px 1fr;gap:var(--space-2) var(--space-4);font-size:var(--text-sm);">
+          <dt style="color:var(--color-text-muted)">Type</dt><dd>{{ req.institution_type or '—' }}</dd>
+          <dt style="color:var(--color-text-muted)">Website</dt><dd>{{ req.official_website or '—' }}</dd>
+          <dt style="color:var(--color-text-muted)">Contact Email</dt><dd>{{ req.official_contact_email or '—' }}</dd>
+          <dt style="color:var(--color-text-muted)">Phone</dt><dd>{{ req.official_contact_phone or '—' }}</dd>
+          <dt style="color:var(--color-text-muted)">City/State</dt><dd>{{ req.city or '' }}{% if req.city and req.state %}, {% endif %}{{ req.state or '' }}</dd>
+          <dt style="color:var(--color-text-muted)">Address</dt><dd>{{ req.address or '—' }}</dd>
+        </dl>
+      </div>
+      <div class="card" style="padding:var(--space-6);">
+        <h3 style="font-size:var(--text-sm);font-weight:600;margin-bottom:var(--space-4);">Requester</h3>
+        <dl style="display:grid;grid-template-columns:160px 1fr;gap:var(--space-2) var(--space-4);font-size:var(--text-sm);">
+          <dt style="color:var(--color-text-muted)">Name</dt><dd>{{ req.requester_name }}</dd>
+          <dt style="color:var(--color-text-muted)">Email</dt><dd>{{ req.requester_email }}</dd>
+          <dt style="color:var(--color-text-muted)">Phone</dt><dd>{{ req.requester_phone or '—' }}</dd>
+          <dt style="color:var(--color-text-muted)">Designation</dt><dd>{{ req.requester_designation or '—' }}</dd>
+          <dt style="color:var(--color-text-muted)">Reason</dt><dd style="white-space:pre-wrap;">{{ req.reason or '—' }}</dd>
+        </dl>
+      </div>
+    </div>
+
+    <!-- Advance status -->
+    {% if req.status.value not in ('APPROVED', 'REJECTED') %}
+    <div class="card" style="padding:var(--space-6);margin-bottom:var(--space-8);">
+      <h3 style="font-size:var(--text-sm);font-weight:600;margin-bottom:var(--space-4);">Advance Status</h3>
+      <form method="post" action="{{ url_for('admin.advance_college_request', uuid=req.id) }}" style="display:flex;gap:var(--space-3);flex-wrap:wrap;align-items:flex-end;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">New Status</label>
+          <select name="status" class="form-control">
+            {% for s in CollegeRequestStatus %}
+            {% if s.value != req.status.value %}
+            <option value="{{ s.value }}">{{ s.value.replace('_',' ').title() }}</option>
+            {% endif %}
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">Note</label>
+          <input type="text" name="note" class="form-control" style="min-width:300px;">
+        </div>
+        <button type="submit" class="btn btn--primary btn--sm">Update</button>
+      </form>
+    </div>
+    {% endif %}
+
+    <!-- History -->
+    <div class="table-card">
+      <div class="table-card__header">History</div>
+      <table>
+        <thead><tr><th>Action</th><th>From</th><th>To</th><th>Note</th><th>When</th></tr></thead>
+        <tbody>
+          {% for h in req.history %}
+          <tr>
+            <td>{{ h.action }}</td>
+            <td style="color:var(--color-text-muted)">{{ h.from_status or '—' }}</td>
+            <td>{{ h.to_status or '—' }}</td>
+            <td style="color:var(--color-text-muted)">{{ h.note or '—' }}</td>
+            <td style="color:var(--color-text-muted)">{{ h.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" style="color:var(--color-text-muted);text-align:center;">No history.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </main>
+</div>
+{% endblock %}

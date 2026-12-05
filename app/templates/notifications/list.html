@@ -1,0 +1,369 @@
+{% extends "app_base.html" %}
+{% block title %}Notifications — CampusConnect{% endblock %}
+{% block page_title %}Notifications{% endblock %}
+
+{% block content %}
+<div style="max-width:720px;margin:0 auto;"
+     id="notif-page"
+     data-since-url="{{ url_for('notifications.notifications_since') }}"
+     data-filter="{{ current_filter }}"
+     data-latest-id="{{ notifications[0].n.id if notifications else '' }}">
+
+  {# Header row #}
+  <div style="display:flex;align-items:center;gap:var(--space-3);margin-bottom:var(--space-5);flex-wrap:wrap;">
+    <h1 style="font-size:var(--text-2xl);font-weight:700;margin:0;flex:1;" id="notif-heading">
+      Notifications
+      {% if unread_count > 0 %}
+      <span id="notif-unread-label" style="font-size:var(--text-sm);font-weight:400;color:var(--color-accent);margin-left:var(--space-2);">{{ unread_count }} unread</span>
+      {% else %}
+      <span id="notif-unread-label" style="display:none;font-size:var(--text-sm);font-weight:400;color:var(--color-accent);margin-left:var(--space-2);"></span>
+      {% endif %}
+    </h1>
+    <div style="display:flex;gap:var(--space-2);">
+      {% if unread_count > 0 %}
+      <form method="post" action="{{ url_for('notifications.mark_all_read') }}" style="display:inline;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn--ghost btn--sm" style="font-size:var(--text-xs);">Mark all read</button>
+      </form>
+      {% endif %}
+      {% if notifications %}
+      <form method="post" action="{{ url_for('notifications.clear_all') }}" style="display:inline;"
+            onsubmit="return confirm('Clear all notifications from your inbox?');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn--ghost btn--sm" style="font-size:var(--text-xs);">Clear all</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+
+  {# Filter tabs #}
+  <div style="display:flex;gap:var(--space-1);margin-bottom:var(--space-5);border-bottom:1px solid var(--color-border);padding-bottom:var(--space-2);">
+    {% for label, val in [('All', 'all'), ('Unread', 'unread'), ('Activity', 'activity')] %}
+    <a href="{{ url_for('notifications.notification_list', filter=val) }}"
+       style="padding:var(--space-2) var(--space-3);font-size:var(--text-sm);border-radius:var(--radius-sm) var(--radius-sm) 0 0;text-decoration:none;
+              {% if current_filter == val %}color:var(--color-accent);border-bottom:2px solid var(--color-accent);font-weight:600;{% else %}color:var(--color-text-muted);{% endif %}">
+      {{ label }}
+    </a>
+    {% endfor %}
+  </div>
+
+  <div id="notif-list">
+  {% if notifications %}
+    {% for item in notifications %}
+    {%- set n = item.n -%}
+    {%- set dest = item.url -%}
+    {# data-notif-id and data-is-read are read by the read-on-click interceptor #}
+    <div class="card" data-notif-id="{{ n.id }}" data-is-read="{{ '1' if n.is_read else '0' }}"
+         style="margin-bottom:var(--space-3);padding:var(--space-4);display:flex;align-items:flex-start;gap:var(--space-3);
+         {% if not n.is_read %}border-left:3px solid var(--color-accent);{% endif %}">
+
+      {# Unread dot #}
+      <div style="flex-shrink:0;margin-top:5px;">
+        <div style="width:8px;height:8px;border-radius:50%;
+             background:{% if not n.is_read %}var(--color-accent){% else %}transparent{% endif %};
+             border:1.5px solid {% if not n.is_read %}var(--color-accent){% else %}var(--color-border){% endif %};"></div>
+      </div>
+
+      <div style="flex:1;min-width:0;">
+        {# Message — clickable if URL available; class notif-link enables read-on-click #}
+        {% if dest %}
+          <a href="{{ dest }}" style="text-decoration:none;color:inherit;" class="notif-link">
+            <span style="font-size:var(--text-sm);{% if not n.is_read %}font-weight:600;{% endif %}">{{ n.message }}</span>
+          </a>
+        {% else %}
+          <span style="font-size:var(--text-sm);{% if not n.is_read %}font-weight:600;{% endif %}">{{ n.message }}</span>
+        {% endif %}
+        <div style="font-size:var(--text-xs);color:var(--color-text-muted);margin-top:var(--space-1);">
+          {{ n.created_at.strftime('%d %b %Y, %H:%M') }}
+        </div>
+      </div>
+
+      {# Actions #}
+      <div style="flex-shrink:0;display:flex;gap:var(--space-2);align-items:center;flex-wrap:wrap;">
+        {% if dest %}
+          {# class notif-view-btn enables read-on-click #}
+          <a href="{{ dest }}" class="btn btn--primary btn--sm notif-view-btn" style="font-size:var(--text-xs);">View</a>
+        {% endif %}
+        {% if not n.is_read %}
+        {# This form provides the CSRF token used by the read-on-click JS interceptor #}
+        <form method="post" action="{{ url_for('notifications.mark_read', notif_id=n.id) }}"
+              class="mark-read-form" style="display:inline;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn--ghost btn--sm" style="font-size:var(--text-xs);" title="Mark as read">✓</button>
+        </form>
+        {% endif %}
+        <form method="post" action="{{ url_for('notifications.clear_notification', notif_id=n.id) }}" style="display:inline;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn--ghost btn--sm" style="font-size:var(--text-xs);color:var(--color-text-muted);" title="Clear from inbox">✕</button>
+        </form>
+      </div>
+    </div>
+    {% endfor %}
+
+  {% else %}
+    <div id="notif-empty" style="text-align:center;padding:var(--space-12) 0;">
+      <div style="font-size:2rem;margin-bottom:var(--space-3);">🔔</div>
+      <p style="color:var(--color-text-muted);font-size:var(--text-sm);">
+        {% if current_filter == 'unread' %}No unread notifications.
+        {% elif current_filter == 'activity' %}No activity notifications.
+        {% else %}No notifications yet.{% endif %}
+      </p>
+    </div>
+  {% endif %}
+  </div>{# /notif-list #}
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  /**
+   * Read-on-click interceptor.
+   *
+   * For each unread notification card, intercept plain left-clicks on
+   * .notif-link (message text) and .notif-view-btn (View button), POST
+   * mark_read with the card's CSRF token, then navigate to the destination.
+   *
+   * Middle-click / Ctrl+click / Meta+click / Shift+click are NOT intercepted
+   * so the user can open notifications in a new tab normally.
+   *
+   * If the POST returns a non-OK HTTP status (403, 500, etc.) or fails due to
+   * a network error, the failure is noted but navigation proceeds — a failed
+   * mark-read is non-fatal (the notification stays unread until manually marked).
+   * This avoids silently treating a failed POST as success, while not blocking
+   * the user from reaching their destination.
+   */
+  document.querySelectorAll('[data-notif-id]').forEach(function (card) {
+    var notifId = card.dataset.notifId;
+    var isRead  = card.dataset.isRead === '1';
+
+    if (isRead) return; // already read — no intercept needed
+
+    var csrfInput = card.querySelector('input[name="csrf_token"]');
+    if (!csrfInput) return; // CSRF token unavailable — do not intercept
+
+    function handleClick(e) {
+      // Only intercept unmodified left-click
+      if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return;
+
+      var dest = this.href;
+      if (!dest) return;
+
+      e.preventDefault();
+
+      fetch('/notifications/' + notifId + '/read', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'csrf_token=' + encodeURIComponent(csrfInput.value),
+      })
+      .then(function (response) {
+        if (!response.ok) {
+          // Explicit failure handling: log the status but do not treat as success.
+          // Navigation proceeds so the user reaches their destination.
+          console.warn(
+            'CampusConnect: mark-read POST returned HTTP ' + response.status +
+            ' for notification ' + notifId + '. Navigating anyway.'
+          );
+        }
+        // Success or handled failure — navigate
+        window.location.href = dest;
+      })
+      .catch(function (err) {
+        // Network error — log and navigate anyway (notification stays unread)
+        console.warn(
+          'CampusConnect: mark-read POST failed (network error) for notification ' +
+          notifId + '. Navigating anyway.', err
+        );
+        window.location.href = dest;
+      });
+    }
+
+    card.querySelectorAll('a.notif-link, a.notif-view-btn').forEach(function (link) {
+      link.addEventListener('click', handleClick);
+    });
+  });
+})();
+</script>
+
+<script>
+(function () {
+  'use strict';
+  /*
+   * Notification list live-update — 2.5 second polling interval.
+   *
+   * Uses GET /notifications/since?after_id=<id>&filter=<filter> to fetch
+   * notifications newer than the most recently rendered item.  New items are
+   * prepended to #notif-list without touching existing cards, so read/clear
+   * actions on existing items are never disrupted.
+   *
+   * The read-on-click interceptor is re-wired for each newly prepended card
+   * so they behave identically to server-rendered cards.
+   *
+   * The unread label in the heading is updated when new unread items arrive.
+   *
+   * Pauses automatically while the browser tab is hidden.
+   * Stops polling once the user navigates away (visibilitychange cleanup).
+   */
+
+  var page       = document.getElementById('notif-page');
+  if (!page) return;   // guard: only run on the notifications list page
+
+  var sinceUrl   = page.dataset.sinceUrl;
+  var filter     = page.dataset.filter || 'all';
+  var latestId   = page.dataset.latestId || '';   // may be '' if no notifications
+  var list       = document.getElementById('notif-list');
+  var emptyState = document.getElementById('notif-empty');
+  var unreadLbl  = document.getElementById('notif-unread-label');
+
+  var POLL_MS    = 2500;
+  var timer      = null;
+  var newUnread  = 0;   // accumulated new-unread count since page load
+
+  /* ── Helpers ─────────────────────────────────────────────────────── */
+  function _esc(s) {
+    return String(s)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+      .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  /* ── Build a notification card element ───────────────────────────── */
+  function _buildCard(n) {
+    var borderStyle = n.is_read ? '' : 'border-left:3px solid var(--color-accent);';
+    var dotBg       = n.is_read ? 'transparent'           : 'var(--color-accent)';
+    var dotBorder   = n.is_read ? 'var(--color-border)'   : 'var(--color-accent)';
+    var msgWeight   = n.is_read ? ''                      : 'font-weight:600;';
+
+    var msgHtml;
+    if (n.url) {
+      msgHtml = '<a href="' + _esc(n.url) + '" style="text-decoration:none;color:inherit;" class="notif-link">'
+              + '<span style="font-size:var(--text-sm);' + msgWeight + '">' + _esc(n.message) + '</span></a>';
+    } else {
+      msgHtml = '<span style="font-size:var(--text-sm);' + msgWeight + '">' + _esc(n.message) + '</span>';
+    }
+
+    var readBtn = '';
+    if (!n.is_read) {
+      readBtn = '<form method="post" action="' + _esc(n.read_url) + '" class="mark-read-form" style="display:inline;">'
+              + '<input type="hidden" name="csrf_token" value="' + _esc(CSRF) + '">'
+              + '<button class="btn btn--ghost btn--sm" style="font-size:var(--text-xs);" title="Mark as read">✓</button>'
+              + '</form>';
+    }
+
+    var viewBtn = '';
+    if (n.url) {
+      viewBtn = '<a href="' + _esc(n.url) + '" class="btn btn--primary btn--sm notif-view-btn" style="font-size:var(--text-xs);">View</a>';
+    }
+
+    var clearBtn = '<form method="post" action="' + _esc(n.clear_url) + '" style="display:inline;">'
+                 + '<input type="hidden" name="csrf_token" value="' + _esc(CSRF) + '">'
+                 + '<button class="btn btn--ghost btn--sm" style="font-size:var(--text-xs);color:var(--color-text-muted);" title="Clear from inbox">✕</button>'
+                 + '</form>';
+
+    var div = document.createElement('div');
+    div.className = 'card';
+    div.dataset.notifId = n.id;
+    div.dataset.isRead  = n.is_read ? '1' : '0';
+    div.style.cssText = 'margin-bottom:var(--space-3);padding:var(--space-4);'
+                      + 'display:flex;align-items:flex-start;gap:var(--space-3);' + borderStyle;
+    div.innerHTML =
+      '<div style="flex-shrink:0;margin-top:5px;">'
+      + '<div style="width:8px;height:8px;border-radius:50%;background:' + dotBg + ';'
+      + 'border:1.5px solid ' + dotBorder + ';"></div></div>'
+      + '<div style="flex:1;min-width:0;">'
+      + msgHtml
+      + '<div style="font-size:var(--text-xs);color:var(--color-text-muted);margin-top:var(--space-1);">'
+      + _esc(n.created_at_iso) + '</div></div>'
+      + '<div style="flex-shrink:0;display:flex;gap:var(--space-2);align-items:center;flex-wrap:wrap;">'
+      + viewBtn + readBtn + clearBtn + '</div>';
+    return div;
+  }
+
+  /* ── Wire read-on-click interceptor for a single card ────────────── */
+  function _wireCard(card) {
+    var notifId = card.dataset.notifId;
+    if (card.dataset.isRead === '1') return;
+    var csrfInput = card.querySelector('input[name="csrf_token"]');
+    if (!csrfInput) return;
+    function handleClick(e) {
+      if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      var dest = this.href;
+      if (!dest) return;
+      e.preventDefault();
+      fetch('/notifications/' + notifId + '/read', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'csrf_token=' + encodeURIComponent(csrfInput.value),
+      }).then(function () { window.location.href = dest; })
+        .catch(function () { window.location.href = dest; });
+    }
+    card.querySelectorAll('a.notif-link, a.notif-view-btn').forEach(function (link) {
+      link.addEventListener('click', handleClick);
+    });
+  }
+
+  /* ── Update the unread label in the heading ──────────────────────── */
+  function _updateUnreadLabel(addedCount) {
+    if (!unreadLbl || addedCount <= 0) return;
+    // Parse the current label text — may be "N unread" or hidden
+    var current = parseInt(unreadLbl.textContent, 10) || 0;
+    var total = current + addedCount;
+    unreadLbl.textContent = total + ' unread';
+    unreadLbl.style.display = 'inline';
+  }
+
+  /* ── Poll cycle ──────────────────────────────────────────────────── */
+  function poll() {
+    if (!latestId) return;   // no anchor yet — cannot poll safely
+    var url = sinceUrl + '?after_id=' + encodeURIComponent(latestId)
+                       + '&filter='   + encodeURIComponent(filter);
+    fetch(url, { credentials: 'same-origin', cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (items) {
+        if (!items || !items.length) return;
+
+        // Duplicate guard: skip any notification already in the DOM
+        var newItems = items.filter(function (n) {
+          return !document.querySelector('[data-notif-id="' + n.id + '"]');
+        });
+        if (!newItems.length) return;
+
+        // Advance the latestId to the most recent new item (items are newest-first)
+        latestId = newItems[0].id;
+
+        // Remove the empty-state placeholder if present
+        if (emptyState && emptyState.parentNode) emptyState.style.display = 'none';
+
+        // Prepend new cards (newest-first order preserved)
+        var addedUnread = 0;
+        newItems.forEach(function (n) {
+          var card = _buildCard(n);
+          _wireCard(card);
+          list.insertBefore(card, list.firstChild);
+          if (!n.is_read) addedUnread++;
+        });
+
+        _updateUnreadLabel(addedUnread);
+      })
+      .catch(function () {});
+  }
+
+  // Read CSRF token from the first available CSRF input on the page (any form).
+  // All new cards share the same session-bound CSRF token.
+  var CSRF = (function () {
+    var inp = document.querySelector('input[name="csrf_token"]');
+    return inp ? inp.value : '';
+  }());
+
+  function start() { if (timer === null) timer = setInterval(poll, POLL_MS); }
+  function stop()  { if (timer !== null) { clearInterval(timer); timer = null; } }
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') { stop(); }
+    else { poll(); start(); }
+  });
+
+  start();
+}());
+</script>
+{% endblock %}

@@ -1,0 +1,237 @@
+{% extends "app_base.html" %}
+{% block title %}{{ post.body[:50] }} — CampusConnect{% endblock %}
+{% block content %}
+<div style="max-width:760px;margin:var(--space-8) auto;padding:0 var(--space-4);">
+  <a href="{{ url_for('feed.feed', unit_id=unit_id) }}" class="btn btn--ghost btn--sm" style="margin-bottom:var(--space-4);">← Feed</a>
+
+  <div class="card" style="padding:var(--space-5);margin-bottom:var(--space-4);">
+    {# Author row #}
+    <div style="display:flex;align-items:center;gap:var(--space-3);margin-bottom:var(--space-3);">
+      {# Author avatar #}
+      {% if author_photo %}
+      <a href="{{ author_profile_url or '#' }}" style="flex-shrink:0;">
+        <img src="{{ url_for('profile.serve_photo', filename=author_photo) }}"
+             alt="{{ author_name }}"
+             style="width:40px;height:40px;border-radius:50%;object-fit:cover;border:1px solid var(--color-border);">
+      </a>
+      {% else %}
+      <a href="{{ author_profile_url or '#' }}"
+         style="flex-shrink:0;width:40px;height:40px;border-radius:50%;background:var(--color-surface);border:1px solid var(--color-border);display:flex;align-items:center;justify-content:center;font-size:var(--text-sm);font-weight:700;color:var(--color-text-muted);text-decoration:none;">
+        {{ author_name[0]|upper }}
+      </a>
+      {% endif %}
+      <div style="flex:1;min-width:0;">
+        {% if author_profile_url %}
+        <a href="{{ author_profile_url }}" style="font-size:var(--text-sm);font-weight:600;color:var(--color-text);text-decoration:none;">{{ author_name }}</a>
+        {% else %}
+        <strong style="font-size:var(--text-sm);">{{ author_name }}</strong>
+        {% endif %}
+        <div style="font-size:var(--text-xs);color:var(--color-text-muted);">
+          {{ post.created_at.strftime('%d %b %Y, %H:%M') }}
+          {% if post.is_edited %}<em>(edited)</em>{% endif %}
+        </div>
+      </div>
+      {% if is_own_post %}
+      <div style="display:flex;gap:var(--space-2);flex-shrink:0;">
+        <button onclick="document.getElementById('edit-form').style.display='block';this.closest('div').style.display='none';" class="btn btn--ghost btn--sm">Edit</button>
+        <form method="post" action="{{ url_for('feed.delete_post', unit_id=unit_id, post_id=post.id) }}"
+              onsubmit="return confirm('Delete this post?');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn--ghost btn--sm" style="color:var(--color-danger,#e53e3e);">Delete</button>
+        </form>
+      </div>
+      {% endif %}
+    </div>
+
+    {# Shared-post card (if this is a share) #}
+    {% if shared %}
+    <div style="border:1px solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-3);margin-bottom:var(--space-3);background:var(--color-surface);">
+      <div style="font-size:var(--text-xs);color:var(--color-text-muted);margin-bottom:var(--space-2);">
+        🔁 Originally posted by <strong>{{ shared.author_name }}</strong>
+      </div>
+      {% if shared.content_visible %}
+        <p style="font-size:var(--text-sm);white-space:pre-wrap;margin:0 0 var(--space-2);">{{ shared.post.body[:300] }}{% if shared.post.body|length > 300 %}…{% endif %}</p>
+        <a href="{{ shared.post_url }}" style="font-size:var(--text-xs);color:var(--color-accent);">View original →</a>
+      {% else %}
+        <p style="font-size:var(--text-sm);color:var(--color-text-muted);margin:0;">This post is only visible to connections.</p>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <p style="white-space:pre-wrap;margin-bottom:var(--space-3);">{{ post.body }}</p>
+
+    {# Post image (if any) #}
+    {% if post.image_url %}
+    <div style="margin-bottom:var(--space-3);">
+      <img src="{{ url_for('feed.serve_post_image', unit_id=unit_id, filename=post.image_url.split('/')[-1]) }}"
+           alt="Post image"
+           style="max-width:100%;max-height:600px;border-radius:var(--radius-md);border:1px solid var(--color-border);display:block;">
+    </div>
+    {% endif %}
+
+    {# Edit form (hidden by default) #}
+    {% if is_own_post %}
+    <div id="edit-form" style="display:none;margin-top:var(--space-3);">
+      <form method="post" action="{{ url_for('feed.edit_post', unit_id=unit_id, post_id=post.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <textarea name="body" rows="4" style="width:100%;background:var(--color-bg);border:1px solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-3);color:var(--color-text);font-size:var(--text-sm);resize:vertical;">{{ post.body }}</textarea>
+        <div style="display:flex;gap:var(--space-2);margin-top:var(--space-2);">
+          <button class="btn btn--primary btn--sm">Save</button>
+          <button type="button" onclick="document.getElementById('edit-form').style.display='none'" class="btn btn--ghost btn--sm">Cancel</button>
+        </div>
+      </form>
+    </div>
+    {% endif %}
+
+    {# Reactions — AJAX #}
+    <div class="reaction-bar"
+         data-post-id="{{ post.id }}"
+         data-react-url="{{ url_for('feed.react', unit_id=unit_id, post_id=post.id) }}"
+         data-csrf="{{ csrf_token() }}"
+         style="display:flex;gap:var(--space-2);flex-wrap:wrap;margin-top:var(--space-3);margin-bottom:var(--space-3);">
+      {% for emoji in allowed_emoji %}
+      <button class="btn btn--ghost btn--sm reaction-btn"
+              data-emoji="{{ emoji }}"
+              style="font-size:var(--text-xs);{% if user_reaction == emoji %}border-color:var(--color-accent);color:var(--color-accent);{% endif %}"
+              aria-pressed="{{ 'true' if user_reaction == emoji else 'false' }}">
+        <span class="reaction-emoji">{{ emoji }}</span><span class="reaction-count">{% if reaction_counts.get(emoji) %} {{ reaction_counts[emoji] }}{% endif %}</span>
+      </button>
+      {% endfor %}
+    </div>
+
+    {# Share button #}
+    <div style="margin-top:var(--space-2);">
+      <form method="post" action="{{ url_for('feed.share_post', unit_id=unit_id, post_id=post.id) }}" style="display:inline;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn--ghost btn--sm" style="font-size:var(--text-xs);">🔁 Share to Feed</button>
+      </form>
+    </div>
+  </div>
+
+  {# Comments #}
+  <div class="card" style="padding:var(--space-5);margin-bottom:var(--space-4);">
+    <h2 style="font-size:var(--text-base);font-weight:600;margin-bottom:var(--space-4);">
+      Comments ({{ comment_data|length }})
+    </h2>
+
+    {% for item in comment_data %}
+    <div style="border-bottom:1px solid var(--color-border);padding:var(--space-3) 0;">
+      <div style="display:flex;align-items:center;gap:var(--space-2);justify-content:space-between;">
+        <div style="display:flex;align-items:center;gap:var(--space-2);">
+          {% if item.author_photo %}
+          <a href="{{ item.author_profile_url or '#' }}">
+            <img src="{{ url_for('profile.serve_photo', filename=item.author_photo) }}"
+                 alt="{{ item.author_name }}"
+                 style="width:28px;height:28px;border-radius:50%;object-fit:cover;border:1px solid var(--color-border);">
+          </a>
+          {% else %}
+          <a href="{{ item.author_profile_url or '#' }}"
+             style="width:28px;height:28px;border-radius:50%;background:var(--color-surface);border:1px solid var(--color-border);display:flex;align-items:center;justify-content:center;font-size:var(--text-xs);font-weight:700;color:var(--color-text-muted);text-decoration:none;flex-shrink:0;">
+            {{ item.author_name[0]|upper }}
+          </a>
+          {% endif %}
+          {% if item.author_profile_url %}
+          <a href="{{ item.author_profile_url }}" style="font-size:var(--text-sm);font-weight:600;color:var(--color-text);text-decoration:none;">{{ item.author_name }}</a>
+          {% else %}
+          <strong style="font-size:var(--text-sm);">{{ item.author_name }}</strong>
+          {% endif %}
+        </div>
+        <span style="font-size:var(--text-xs);color:var(--color-text-muted);">
+          {{ item.comment.created_at.strftime('%d %b %Y, %H:%M') }}
+        </span>
+      </div>
+      <p style="margin-top:var(--space-2);white-space:pre-wrap;padding-left:36px;">{{ item.comment.body }}</p>
+      {% if item.is_own %}
+      <div style="padding-left:36px;">
+        <form method="post" action="{{ url_for('feed.delete_comment', unit_id=unit_id, post_id=post.id, cid=item.comment.id) }}"
+              onsubmit="return confirm('Delete this comment?');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn--ghost btn--sm" style="font-size:var(--text-xs);color:var(--color-danger,#e53e3e);">Delete</button>
+        </form>
+      </div>
+      {% endif %}
+    </div>
+    {% else %}
+    <p style="color:var(--color-text-muted);">No comments yet.</p>
+    {% endfor %}
+
+    {# Comment form #}
+    <form method="post" action="{{ url_for('feed.add_comment', unit_id=unit_id, post_id=post.id) }}" style="margin-top:var(--space-4);">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <textarea name="body" placeholder="Add a comment…" rows="2"
+        style="width:100%;background:var(--color-bg);border:1px solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-3);color:var(--color-text);font-size:var(--text-sm);resize:vertical;"></textarea>
+      <div style="display:flex;justify-content:flex-end;margin-top:var(--space-2);">
+        <button class="btn btn--primary btn--sm">Comment</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  /* ---- Auto-open edit form when arriving with #edit anchor ---- */
+  if (window.location.hash === '#edit') {
+    var ef = document.getElementById('edit-form');
+    if (ef) {
+      ef.style.display = 'block';
+      ef.scrollIntoView({ behavior: 'smooth' });
+    }
+  }
+
+  /* ---- Reaction AJAX on post detail ---- */
+  document.querySelectorAll('.reaction-bar').forEach(function (bar) {
+    var reactUrl = bar.dataset.reactUrl;
+    var csrf     = bar.dataset.csrf;
+
+    bar.querySelectorAll('.reaction-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var emoji = btn.dataset.emoji;
+        var fd = new FormData();
+        fd.append('csrf_token', csrf);
+        fd.append('emoji', emoji);
+
+        fetch(reactUrl, {
+          method: 'POST',
+          headers: { 'Accept': 'application/json' },
+          body: fd,
+        })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (data) {
+          if (!data || !data.ok) return;
+
+          bar.querySelectorAll('.reaction-btn').forEach(function (b) {
+            b.style.borderColor = '';
+            b.style.color = '';
+            b.setAttribute('aria-pressed', 'false');
+          });
+
+          // Zero-out ALL counts first, then apply returned counts.
+          bar.querySelectorAll('.reaction-btn').forEach(function (b) {
+            var ce = b.querySelector('.reaction-count');
+            if (ce) ce.textContent = '';
+          });
+          Object.keys(data.counts).forEach(function (e) {
+            var target = bar.querySelector('[data-emoji="' + e + '"]');
+            if (!target) return;
+            var countEl = target.querySelector('.reaction-count');
+            countEl.textContent = data.counts[e] > 0 ? ' ' + data.counts[e] : '';
+          });
+
+          if (data.added) {
+            var active = bar.querySelector('[data-emoji="' + data.emoji + '"]');
+            if (active) {
+              active.style.borderColor = 'var(--color-accent)';
+              active.style.color = 'var(--color-accent)';
+              active.setAttribute('aria-pressed', 'true');
+            }
+          }
+        })
+        .catch(function () {});
+      });
+    });
+  });
+})();
+</script>
+{% endblock %}

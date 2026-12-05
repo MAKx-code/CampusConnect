@@ -1,0 +1,47 @@
+{% extends "app_base.html" %}
+{% block title %}Create Event — CampusConnect{% endblock %}
+{% block content %}
+<div style="max-width:600px;margin:var(--space-8) auto;padding:0 var(--space-4);">
+  <a href="{{ url_for('events.list_events', unit_id=unit_id) }}" class="btn btn--ghost btn--sm" style="margin-bottom:var(--space-4);">← Back</a>
+  <div class="card" style="padding:var(--space-6);">
+    <h1 style="font-size:var(--text-xl);font-weight:700;margin-bottom:var(--space-5);">Create Event</h1>
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div style="margin-bottom:var(--space-4);">
+        <label style="font-size:var(--text-sm);font-weight:600;display:block;margin-bottom:var(--space-1);">Title *</label>
+        <input name="title" required maxlength="200" style="width:100%;background:var(--color-bg);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-3);color:var(--color-text);">
+      </div>
+      <div style="margin-bottom:var(--space-4);">
+        <label style="font-size:var(--text-sm);font-weight:600;display:block;margin-bottom:var(--space-1);">Event Date &amp; Time *</label>
+        <input type="datetime-local" name="event_date" required style="background:var(--color-bg);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-3);color:var(--color-text);">
+      </div>
+      <div style="margin-bottom:var(--space-4);">
+        <label style="font-size:var(--text-sm);font-weight:600;display:block;margin-bottom:var(--space-1);">Description</label>
+        <textarea name="description" rows="5" style="width:100%;background:var(--color-bg);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-3);color:var(--color-text);resize:vertical;"></textarea>
+      </div>
+      <div style="margin-bottom:var(--space-4);">
+        <label style="font-size:var(--text-sm);font-weight:600;display:block;margin-bottom:var(--space-1);">Venue</label>
+        <input name="venue" maxlength="300" style="width:100%;background:var(--color-bg);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-3);color:var(--color-text);">
+      </div>
+      <div style="margin-bottom:var(--space-4);">
+        <label style="font-size:var(--text-sm);font-weight:600;display:block;margin-bottom:var(--space-1);">Registration Deadline</label>
+        <input type="datetime-local" name="registration_deadline" style="background:var(--color-bg);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-3);color:var(--color-text);">
+      </div>
+      <div style="margin-bottom:var(--space-4);">
+        <label style="font-size:var(--text-sm);font-weight:600;display:block;margin-bottom:var(--space-1);">Eligibility</label>
+        <input name="eligibility" maxlength="500" style="width:100%;background:var(--color-bg);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-3);color:var(--color-text);">
+      </div>
+      <div style="margin-bottom:var(--space-4);">
+        <label style="font-size:var(--text-sm);font-weight:600;display:block;margin-bottom:var(--space-1);">Registration Link</label>
+        <input name="registration_link" type="url" maxlength="500" style="width:100%;background:var(--color-bg);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-3);color:var(--color-text);">
+      </div>
+      <div style="margin-bottom:var(--space-4);">
+        <label style="font-size:var(--text-sm);">
+          <input type="checkbox" name="publish" checked> Publish immediately
+        </label>
+      </div>
+      <button class="btn btn--primary">Create Event</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

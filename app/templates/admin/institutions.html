@@ -1,0 +1,50 @@
+{% extends "admin/dashboard.html" %}
+{% block title %}Institutions — Admin{% endblock %}
+
+{% block content %}
+<div class="admin-layout">
+  {{ admin_nav() }}
+  <main class="admin-main">
+    <div class="admin-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--space-4);">
+      <div>
+        <h1>Institutions</h1>
+        <p>All registered institutions on the platform.</p>
+      </div>
+      <a href="{{ url_for('admin.new_institution') }}" class="btn btn--primary btn--sm">+ New Institution</a>
+    </div>
+
+    <!-- Filter -->
+    <form method="get" style="display:flex;gap:var(--space-3);margin-bottom:var(--space-6);flex-wrap:wrap;">
+      <input name="q" value="{{ q }}" placeholder="Search by name…" class="form-control" style="max-width:260px;">
+      <select name="status" class="form-control" style="max-width:180px;">
+        <option value="">All statuses</option>
+        {% for s in InstitutionStatus %}
+        <option value="{{ s.value }}" {{ 'selected' if status_filter == s.value }}>{{ s.value.title() }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn--secondary btn--sm">Filter</button>
+    </form>
+
+    <div class="table-card">
+      <table>
+        <thead><tr><th>Name</th><th>Type</th><th>Status</th><th>Verified</th><th></th></tr></thead>
+        <tbody>
+          {% for inst in institutions %}
+          <tr>
+            <td>{{ inst.name }}</td>
+            <td style="color:var(--color-text-muted)">{{ inst.type.value }}</td>
+            <td>
+              <span class="badge-status badge-status--{{ inst.status.value.lower() }}">{{ inst.status.value }}</span>
+            </td>
+            <td>{{ '✓' if inst.verified else '—' }}</td>
+            <td><a href="{{ url_for('admin.institution_detail', uuid=inst.id) }}" class="btn btn--ghost btn--sm btn-xs">View</a></td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" style="color:var(--color-text-muted);text-align:center;">No institutions found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </main>
+</div>
+{% endblock %}

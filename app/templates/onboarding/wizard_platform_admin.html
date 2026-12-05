@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Platform Admin Onboarding — CampusConnect{% endblock %}
+{% from "onboarding/_wizard_chrome.html" import skip_btn, reset_btn %}
+{% block content %}
+{% set total = steps | length %}
+{% set done  = seen | length %}
+{% set mark_url     = url_for('onboarding.mark_step', role_name=role_name) %}
+{% set complete_url = url_for('onboarding.complete',  role_name=role_name) %}
+<div style="max-width:640px;margin:var(--space-10) auto;padding:0 var(--space-4);">
+  <div style="margin-bottom:var(--space-6);">
+    <div style="display:flex;justify-content:space-between;font-size:var(--text-xs);color:var(--color-text-muted);margin-bottom:var(--space-2);">
+      <span>Step {{ [done + 1, total]|min }} of {{ total }}</span><span>Platform Admin onboarding</span>
+    </div>
+    <div style="height:6px;background:var(--color-border);border-radius:var(--radius-full);overflow:hidden;">
+      <div style="height:100%;width:{{ [(done / total * 100)|int, 100]|min }}%;background:var(--color-primary);transition:width .3s;"></div>
+    </div>
+  </div>
+  {% if not progress.wizard_complete %}
+  <div style="text-align:right;margin-bottom:var(--space-4);">{{ skip_btn(role_name) }}</div>
+  {% endif %}
+
+  {% set step_defs = [
+    ('welcome',              'Welcome, Platform Administrator!',
+     'You manage the entire CampusConnect platform: institutions, college requests, support tickets and platform-wide moderation.',
+     None, 'review_institutions', "Let's go →"),
+    ('review_institutions',  'Manage institutions',
+     'Activate or suspend institutions from the Admin dashboard. Each institution can have one or more InstitutionalUnits (campuses).',
+     url_for('admin.dashboard'), 'manage_users', 'Next →'),
+    ('manage_users',         'User management',
+     'You can suspend accounts and review college registration requests from the admin panel.',
+     None, 'review_support', 'Next →'),
+    ('review_support',       'Support queue',
+     'Platform Admins have access to the support ticket queue to respond, assign and resolve issues submitted by any user.',
+     url_for('support.queue'), 'get_help', 'Next →'),
+    ('get_help',             'Need help?',
+     'This wizard is available in the Help Centre if you ever need a refresher.',
+     url_for('support.index'), None, 'Finish onboarding 🎉'),
+  ] %}
+
+  {% for step_id, title, body, link_url, next_id, btn_label in step_defs %}
+  <div id="step-{{ step_id }}"
+       {% if step_id != current_step or progress.wizard_complete %}style="display:none;"{% endif %}>
+    <div class="card" style="padding:var(--space-8);{% if not next_id %}text-align:center;{% endif %}">
+      <h2 style="font-size:var(--text-xl);font-weight:700;margin-bottom:var(--space-3);">{{ title }}</h2>
+      <p style="color:var(--color-text-muted);margin-bottom:var(--space-4);">{{ body }}</p>
+      {% if link_url %}<a href="{{ link_url }}" class="btn btn--ghost btn--sm" style="margin-bottom:var(--space-5);">View</a>{% endif %}
+      {% if next_id %}
+      <div style="display:flex;justify-content:flex-end;">
+        <button type="button" class="btn btn--primary"
+                data-current-step="{{ step_id }}" data-next-step="{{ next_id }}"
+                data-mark-url="{{ mark_url }}" data-complete-url="{{ complete_url }}">{{ btn_label }}</button>
+      </div>
+      {% else %}
+      <form method="post" action="{{ complete_url }}" style="display:inline;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="step_id" value="{{ step_id }}">
+        <button type="submit" class="btn btn--primary">{{ btn_label }}</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+
+  {% if progress.wizard_complete %}
+  <div class="card" style="padding:var(--space-8);text-align:center;">
+    <div style="font-size:3rem;margin-bottom:var(--space-4);">🎉</div>
+    <h2 style="font-size:var(--text-xl);font-weight:700;margin-bottom:var(--space-3);">Onboarding complete!</h2>
+    <p style="color:var(--color-text-muted);margin-bottom:var(--space-6);">Replay anytime from the Help Centre.</p>
+    <a href="{{ url_for('auth.dashboard_redirect') }}" class="btn btn--primary">Dashboard</a>&nbsp;{{ reset_btn(role_name) }}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+{% block extra_js %}{{ super() if super is defined else '' }}
+<script>
+(function(){
+  'use strict';
+  document.addEventListener('click',function(e){
+    var btn=e.target.closest('[data-next-step]');if(!btn)return;
+    var nextId=btn.getAttribute('data-next-step');
+    var markUrl=btn.getAttribute('data-mark-url');
+    var stepId=btn.getAttribute('data-current-step');
+    if(nextId){
+      document.querySelectorAll('[id^="step-"]').forEach(function(el){el.style.display='none';});
+      var nx=document.getElementById('step-'+nextId);if(nx)nx.style.display='';
+      var fd=new FormData();fd.append('csrf_token',(document.querySelector('input[name="csrf_token"]')||{}).value||'');fd.append('step_id',stepId);
+      fetch(markUrl,{method:'POST',body:fd,credentials:'same-origin'}).catch(function(){});
+    }
+  });
+}());
+</script>
+{% endblock %}

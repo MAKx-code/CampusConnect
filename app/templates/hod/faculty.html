@@ -1,0 +1,58 @@
+{% extends "app_base.html" %}
+{% block title %}Department Faculty — {{ dept.name }}{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width:1100px;margin:0 auto;padding:var(--space-8) var(--space-6);">
+
+  <header style="margin-bottom:var(--space-6);">
+    <a href="{{ url_for('hod.dashboard', unit_id=unit.id, dept_id=dept.id) }}" style="color:var(--color-muted);font-size:var(--text-sm);">← Dashboard</a>
+    <h1 style="font-size:var(--text-3xl);font-weight:700;margin:var(--space-2) 0 0;">Faculty — {{ dept.name }}</h1>
+  </header>
+
+  {% if pending_faculty %}
+  <div class="card" style="margin-bottom:var(--space-6);padding:var(--space-6);border-left:3px solid var(--color-warning);">
+    <h2 style="font-size:var(--text-lg);margin-bottom:var(--space-4);">Pending Approval ({{ pending_faculty|length }})</h2>
+    {% for u in pending_faculty %}
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:var(--space-3) 0;border-bottom:1px solid var(--color-border-subtle);">
+      <div>
+        <div style="font-weight:500;">{{ u.display_name or u.email }}</div>
+        <div style="color:var(--color-muted);font-size:var(--text-sm);">{{ u.email }}</div>
+      </div>
+      <form method="post" action="{{ url_for('hod.approve_faculty', unit_id=unit.id, dept_id=dept.id, user_id=u.id) }}" style="display:inline;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn--primary btn--sm">Approve</button>
+      </form>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if faculty_users %}
+  <div class="card" style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;">
+      <thead>
+        <tr style="border-bottom:1px solid var(--color-border);">
+          <th style="text-align:left;padding:var(--space-2) var(--space-3);color:var(--color-muted);font-weight:500;">Name</th>
+          <th style="text-align:left;padding:var(--space-2) var(--space-3);color:var(--color-muted);font-weight:500;">Email</th>
+          <th style="text-align:left;padding:var(--space-2) var(--space-3);color:var(--color-muted);font-weight:500;">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in faculty_users %}
+        <tr style="border-bottom:1px solid var(--color-border-subtle);">
+          <td style="padding:var(--space-3);">{{ u.display_name or u.email }}</td>
+          <td style="padding:var(--space-3);color:var(--color-muted);">{{ u.email }}</td>
+          <td style="padding:var(--space-3);">
+            <span style="padding:2px 8px;border-radius:4px;font-size:var(--text-xs);background:rgba(16,185,129,.15);">ACTIVE</span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card" style="padding:var(--space-8);text-align:center;color:var(--color-muted);">No active faculty in this department.</div>
+  {% endif %}
+
+</div>
+{% endblock %}

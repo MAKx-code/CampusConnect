@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Find Your College — CampusConnect{% endblock %}
+{% block meta_description %}Search for your institution on CampusConnect and get verified access to your campus community.{% endblock %}
+
+{% block content %}
+<section style="max-width:900px;margin:var(--space-16) auto;padding:0 var(--space-6);">
+  <div style="text-align:center;margin-bottom:var(--space-12);">
+    <span style="display:inline-block;font-size:var(--text-xs);text-transform:uppercase;letter-spacing:.1em;color:var(--color-accent);font-weight:600;margin-bottom:var(--space-4);">College Discovery</span>
+    <h1 style="font-size:clamp(1.75rem,4vw,2.75rem);font-weight:800;color:var(--color-text);margin-bottom:var(--space-5);">Find Your Campus</h1>
+    <p style="color:var(--color-text-muted);font-size:var(--text-lg);max-width:560px;margin-inline:auto;">
+      Search for your institution below. If it's not listed, you can request it to be added.
+    </p>
+  </div>
+
+  <!-- Search form -->
+  <form method="get" style="display:flex;gap:var(--space-3);max-width:560px;margin:0 auto var(--space-10);">
+    <input type="text" name="q" value="{{ q }}" placeholder="Search by institution name…"
+           class="form-control" style="flex:1;" aria-label="Search colleges">
+    <button type="submit" class="btn btn--primary">Search</button>
+  </form>
+
+  <!-- Results -->
+  {% if colleges %}
+  <div style="display:grid;gap:var(--space-4);">
+    {% for college in colleges %}
+    <div class="card" style="padding:var(--space-5) var(--space-6);display:flex;align-items:center;justify-content:space-between;gap:var(--space-4);">
+      <div>
+        <div style="font-weight:600;color:var(--color-text);margin-bottom:var(--space-1);">{{ college.name }}</div>
+        <div style="font-size:var(--text-xs);color:var(--color-text-muted);">
+          {{ college.type.value.replace('_',' ').title() }}{% if college.city %} · {{ college.city }}{% endif %}{% if college.state %}, {{ college.state }}{% endif %}
+        </div>
+      </div>
+      <a href="/auth/register" class="btn btn--primary btn--sm">Join →</a>
+    </div>
+    {% endfor %}
+  </div>
+  {% elif q %}
+  <div style="text-align:center;padding:var(--space-16) 0;color:var(--color-text-muted);">
+    <p style="font-size:var(--text-lg);margin-bottom:var(--space-4);">No colleges found for <strong style="color:var(--color-text);">{{ q }}</strong>.</p>
+    <p>Is your college missing? <a href="{{ url_for('public.college_request') }}" class="link">Request it here</a>.</p>
+  </div>
+  {% else %}
+  <div style="text-align:center;padding:var(--space-10) 0;color:var(--color-text-muted);">
+    <p>No colleges are listed yet, or none are active.</p>
+    <p style="margin-top:var(--space-3);">
+      <a href="{{ url_for('public.college_request') }}" class="btn btn--secondary btn--sm">Request your college</a>
+    </p>
+  </div>
+  {% endif %}
+
+  <div style="text-align:center;margin-top:var(--space-12);padding-top:var(--space-8);border-top:1px solid var(--color-border);">
+    <p style="color:var(--color-text-muted);font-size:var(--text-sm);">
+      Can't find your college?
+      <a href="{{ url_for('public.college_request') }}" class="link" style="color:var(--color-accent);">Request it to be added →</a>
+    </p>
+  </div>
+</section>
+{% endblock %}

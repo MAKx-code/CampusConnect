@@ -1,0 +1,165 @@
+{% extends "app_base.html" %}
+{% block title %}{{ opp.title }} — CampusConnect{% endblock %}
+{% block page_title %}{{ opp.title }}{% endblock %}
+
+{% block content %}
+<div style="max-width:800px;margin:0 auto;">
+
+  <a href="{{ url_for('opportunities.list_opportunities', unit_id=unit_id) }}"
+     style="display:inline-flex;align-items:center;gap:var(--space-2);font-size:var(--text-sm);color:var(--color-text-muted);text-decoration:none;margin-bottom:var(--space-4);">
+    ← Back to Opportunities
+  </a>
+
+  <div class="card" style="padding:var(--space-6);margin-bottom:var(--space-5);">
+
+    {# Header #}
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:var(--space-5);gap:var(--space-4);">
+      <div style="flex:1;">
+        <div style="font-size:var(--text-xs);color:var(--color-accent);font-weight:600;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:var(--space-1);">
+          {{ opp.opp_type.value.replace('_', ' ').title() }}
+        </div>
+        <h1 style="font-size:var(--text-2xl);font-weight:700;margin-bottom:var(--space-2);">{{ opp.title }}</h1>
+        {% if opp.author %}
+        <div style="font-size:var(--text-sm);color:var(--color-text-muted);">
+          Posted by <strong>{{ opp.author.email }}</strong>
+        </div>
+        {% endif %}
+      </div>
+      <span class="badge badge--{% if opp.status.value == 'OPEN' %}accent{% else %}default{% endif %}"
+            style="white-space:nowrap;">
+        {{ opp.status.value }}
+      </span>
+    </div>
+
+    {# Details table #}
+    <div style="background:var(--color-surface);border-radius:var(--radius-md);padding:var(--space-4);margin-bottom:var(--space-5);">
+      <table style="font-size:var(--text-sm);border-collapse:collapse;width:100%;">
+        {% if opp.deadline %}
+        <tr>
+          <td style="padding:var(--space-2) var(--space-3) var(--space-2) 0;color:var(--color-text-muted);white-space:nowrap;width:40%;">⏰ Deadline</td>
+          <td style="padding:var(--space-2) 0;">
+            {{ opp.deadline.strftime('%d %b %Y, %H:%M UTC') }}
+            {% if deadline_expired %}
+            <span style="color:var(--color-danger,#e53e3e);font-size:var(--text-xs);margin-left:var(--space-2);">(Closed)</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endif %}
+        {% if opp.eligibility %}
+        <tr>
+          <td style="padding:var(--space-2) var(--space-3) var(--space-2) 0;color:var(--color-text-muted);">👥 Eligibility</td>
+          <td style="padding:var(--space-2) 0;">{{ opp.eligibility }}</td>
+        </tr>
+        {% endif %}
+        <tr>
+          <td style="padding:var(--space-2) var(--space-3) var(--space-2) 0;color:var(--color-text-muted);">📋 Application</td>
+          <td style="padding:var(--space-2) 0;">
+            {% if opp.link %}
+            External (via website)
+            {% else %}
+            In-app application
+            {% endif %}
+          </td>
+        </tr>
+      </table>
+    </div>
+
+    {# Description #}
+    <div style="white-space:pre-wrap;line-height:1.75;margin-bottom:var(--space-5);font-size:var(--text-sm);">{{ opp.description }}</div>
+
+    {# Application action — only shown to non-publishers #}
+    {% if not is_own and opp.status.value == 'OPEN' %}
+    <div style="border-top:1px solid var(--color-border);padding-top:var(--space-5);">
+
+      {% if opp.link %}
+        {# External application — do NOT use in-app application flow #}
+        <a href="{{ opp.link }}" target="_blank" rel="noopener noreferrer" class="btn btn--primary btn--sm">
+          Apply at External Site →
+        </a>
+        <p style="font-size:var(--text-xs);color:var(--color-text-muted);margin-top:var(--space-2);">
+          This opportunity uses an external application system. You'll be redirected to their website.
+        </p>
+
+      {% elif user_application and user_application.status.value not in ('WITHDRAWN', 'REJECTED') %}
+        {# Already applied #}
+        <div class="alert alert--success" style="margin-bottom:var(--space-3);">
+          ✅ Application status: <strong>{{ user_application.status.value.replace('_', ' ').title() }}</strong>
+        </div>
+        {% if user_application.status.value not in ('ACCEPTED', 'WITHDRAWN') %}
+        <form method="post" action="{{ url_for('opportunities.withdraw', unit_id=unit_id, opp_id=opp.id, app_id=user_application.id) }}"
+              onsubmit="return confirm('Withdraw your application?');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn--ghost btn--sm" style="color:var(--color-danger,#e53e3e);">
+            Withdraw Application
+          </button>
+        </form>
+        {% endif %}
+
+      {% elif deadline_expired %}
+        <p style="color:var(--color-text-muted);font-size:var(--text-sm);">The application deadline has passed.</p>
+
+      {% else %}
+        {# In-app application form #}
+        <h3 style="font-size:var(--text-sm);font-weight:600;margin-bottom:var(--space-3);">Apply for this Opportunity</h3>
+        <form method="post" action="{{ url_for('opportunities.apply', unit_id=unit_id, opp_id=opp.id) }}"
+              style="display:grid;gap:var(--space-3);">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label style="font-size:var(--text-xs);color:var(--color-text-muted);">Cover Note (optional)
+            <textarea name="cover_note" rows="4" placeholder="Briefly explain why you're a good fit..."
+                      style="display:block;width:100%;background:var(--color-bg);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-2);color:var(--color-text);resize:vertical;margin-top:4px;font-size:var(--text-sm);"></textarea>
+          </label>
+          <button type="submit" class="btn btn--primary btn--sm" style="justify-self:start;">
+            Submit Application
+          </button>
+        </form>
+      {% endif %}
+
+    </div>
+    {% elif opp.status.value == 'CLOSED' %}
+    <div class="alert alert--info">This opportunity is no longer accepting applications.</div>
+    {% endif %}
+
+    {# Publisher management section — B12: only shown to publishers/staff #}
+    {% if is_own %}
+    <div style="margin-top:var(--space-6);padding-top:var(--space-4);border-top:1px solid var(--color-border);">
+      <h3 style="font-size:var(--text-sm);font-weight:600;margin-bottom:var(--space-3);color:var(--color-text-muted);">Manage Opportunity</h3>
+      <div style="display:flex;gap:var(--space-3);flex-wrap:wrap;margin-bottom:var(--space-4);">
+        <a href="{{ url_for('opportunities.applications', unit_id=unit_id, opp_id=opp.id) }}"
+           class="btn btn--ghost btn--sm">📋 View Applications</a>
+        {% if opp.status.value == 'OPEN' %}
+        <form method="post" action="{{ url_for('opportunities.close', unit_id=unit_id, opp_id=opp.id) }}"
+              onsubmit="return confirm('Close this opportunity?');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn--ghost btn--sm">Close</button>
+        </form>
+        {% endif %}
+        <form method="post" action="{{ url_for('opportunities.delete', unit_id=unit_id, opp_id=opp.id) }}"
+              onsubmit="return confirm('Delete this opportunity? This cannot be undone.');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn--ghost btn--sm" style="color:var(--color-danger,#e53e3e);">Delete</button>
+        </form>
+      </div>
+
+      {# Edit form #}
+      <details>
+        <summary class="btn btn--ghost btn--sm" style="cursor:pointer;list-style:none;">✏️ Edit Opportunity</summary>
+        <form method="post" action="{{ url_for('opportunities.edit', unit_id=unit_id, opp_id=opp.id) }}"
+              style="margin-top:var(--space-4);display:grid;gap:var(--space-3);">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label style="font-size:var(--text-xs);color:var(--color-text-muted);">Title
+            <input name="title" value="{{ opp.title }}"
+                   style="display:block;width:100%;background:var(--color-bg);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-2);color:var(--color-text);margin-top:4px;">
+          </label>
+          <label style="font-size:var(--text-xs);color:var(--color-text-muted);">Description
+            <textarea name="description" rows="5"
+                      style="display:block;width:100%;background:var(--color-bg);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-2);color:var(--color-text);resize:vertical;margin-top:4px;">{{ opp.description }}</textarea>
+          </label>
+          <button class="btn btn--primary btn--sm" style="justify-self:start;">Save Changes</button>
+        </form>
+      </details>
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+{% endblock %}

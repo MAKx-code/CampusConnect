@@ -1,0 +1,42 @@
+{% extends "app_base.html" %}
+{% block title %}My Tickets{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width:900px;margin:0 auto;padding:var(--space-8) var(--space-6);">
+
+  <header style="margin-bottom:var(--space-6);">
+    <h1 style="font-size:var(--text-3xl);font-weight:700;margin:0;">My Support Tickets</h1>
+    <div style="margin-top:var(--space-3);">
+      <a href="{{ url_for('support.index') }}" class="btn btn--ghost btn--sm">Submit New Ticket</a>
+    </div>
+  </header>
+
+  {% if tickets %}
+  <div style="display:flex;flex-direction:column;gap:var(--space-3);">
+    {% for t in tickets %}
+    <a href="{{ url_for('support.my_ticket_detail', ticket_id=t.id) }}"
+       style="text-decoration:none;color:inherit;">
+      <div class="card" style="padding:var(--space-5);display:flex;align-items:center;justify-content:space-between;gap:var(--space-4);">
+        <div style="flex:1;min-width:0;">
+          <div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ t.subject }}</div>
+          <div style="color:var(--color-muted);font-size:var(--text-sm);margin-top:2px;">{{ t.category.value }} · {{ t.created_at.strftime('%d %b %Y') }}</div>
+        </div>
+        <span style="padding:3px 10px;border-radius:4px;font-size:var(--text-xs);font-weight:500;white-space:nowrap;
+          background:{% if t.status.value == 'OPEN' %}rgba(59,130,246,.15){% elif t.status.value == 'IN_PROGRESS' %}rgba(245,158,11,.15){% elif t.status.value == 'RESOLVED' %}rgba(16,185,129,.15){% else %}rgba(100,116,139,.15){% endif %};">
+          {{ t.status.value }}
+        </span>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card" style="padding:var(--space-8);text-align:center;color:var(--color-muted);">
+    You haven't submitted any tickets yet.
+    <div style="margin-top:var(--space-4);">
+      <a href="{{ url_for('support.index') }}" class="btn btn--primary btn--sm">Submit a Ticket</a>
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

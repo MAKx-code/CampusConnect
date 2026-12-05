@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — CampusConnect{% endblock %}
+
+{% block content %}
+<section style="min-height:80vh;display:flex;align-items:center;justify-content:center;padding:var(--space-8) var(--space-4);">
+  <div style="width:100%;max-width:520px;text-align:center;">
+    <h1 style="font-size:clamp(1.4rem,4vw,1.8rem);font-weight:800;color:var(--color-text);margin-bottom:var(--space-3);">
+      Hello, {{ current_user.display_name or current_user.email }}
+    </h1>
+    <p style="color:var(--color-text-muted);font-size:var(--text-sm);margin-bottom:var(--space-4);">
+      Your account is active but no role has been assigned yet.
+      Please contact your institution's administrator or Principal.
+    </p>
+    <div style="display:flex;gap:var(--space-3);justify-content:center;flex-wrap:wrap;margin-bottom:var(--space-6);">
+      <a href="{{ url_for('onboarding.help') }}" class="btn btn--ghost btn--sm">Help Centre</a>
+      <a href="{{ url_for('support.index') }}" class="btn btn--ghost btn--sm">Contact Support</a>
+    </div>
+    <form method="post" action="{{ url_for('auth.logout') }}" style="display:inline;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn--ghost btn--sm">Sign out</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

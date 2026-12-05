@@ -1,0 +1,79 @@
+{% extends "app_base.html" %}
+{% block title %}Connections — CampusConnect{% endblock %}
+{% block page_title %}Connections{% endblock %}
+{% block content %}
+<div style="max-width:760px;margin:0 auto;">
+  <div data-tip-id="connections-welcome"></div>
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--space-5);">
+    <h1 style="font-size:var(--text-2xl);font-weight:700;">Connections</h1>
+    <a href="{{ url_for('connect.blocked_accounts', unit_id=unit_id) }}"
+       class="btn btn--ghost btn--sm" style="font-size:var(--text-xs);">🚫 Blocked Accounts</a>
+  </div>
+
+  {% if incoming %}
+  <section style="margin-bottom:var(--space-8);">
+    <h2 style="font-size:var(--text-lg);font-weight:600;margin-bottom:var(--space-4);">
+      Incoming Requests <span style="font-size:var(--text-sm);color:var(--color-accent);">({{ incoming|length }})</span>
+    </h2>
+    {% for conn in incoming %}
+    <div class="card" style="margin-bottom:var(--space-3);display:flex;align-items:center;gap:var(--space-4);">
+      <div style="flex:1;">
+        <strong>{{ peers[conn.id].display_name }}</strong>
+        {% if conn.intro_message %}<p style="font-size:var(--text-sm);color:var(--color-text-muted);margin-top:var(--space-1);">{{ conn.intro_message }}</p>{% endif %}
+      </div>
+      <form method="post" action="{{ url_for('connect.accept_request', unit_id=unit_id, conn_id=conn.id) }}" style="display:inline;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn--primary btn--sm">Accept</button>
+      </form>
+      <form method="post" action="{{ url_for('connect.reject_request', unit_id=unit_id, conn_id=conn.id) }}" style="display:inline;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn--ghost btn--sm">Decline</button>
+      </form>
+    </div>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  {% if outgoing %}
+  <section style="margin-bottom:var(--space-8);">
+    <h2 style="font-size:var(--text-lg);font-weight:600;margin-bottom:var(--space-4);">Sent Requests</h2>
+    {% for conn in outgoing %}
+    <div class="card" style="margin-bottom:var(--space-3);display:flex;align-items:center;gap:var(--space-4);">
+      <div style="flex:1;"><strong>{{ peers[conn.id].display_name }}</strong></div>
+      <span style="font-size:var(--text-sm);color:var(--color-text-muted);">Pending</span>
+      <form method="post" action="{{ url_for('connect.cancel_request', unit_id=unit_id, conn_id=conn.id) }}" style="display:inline;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn--ghost btn--sm">Cancel</button>
+      </form>
+    </div>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  <section>
+    <h2 style="font-size:var(--text-lg);font-weight:600;margin-bottom:var(--space-4);">
+      Your Connections {% if accepted %}<span style="font-size:var(--text-sm);color:var(--color-text-muted);">({{ accepted|length }})</span>{% endif %}
+    </h2>
+    {% if accepted %}
+      {% for conn in accepted %}
+      <div class="card" style="margin-bottom:var(--space-3);display:flex;align-items:center;gap:var(--space-4);">
+        <div style="flex:1;">
+          <a href="{{ url_for('profile.view_profile', unit_id=unit_id, user_uuid=peers[conn.id].peer_id) }}" style="font-weight:600;text-decoration:none;color:var(--color-text);">{{ peers[conn.id].display_name }}</a>
+        </div>
+        <a href="{{ url_for('messages.conversation_with', unit_id=unit_id, peer_id=peers[conn.id].peer_id) }}" class="btn btn--ghost btn--sm">Message</a>
+        <form method="post" action="{{ url_for('connect.remove_connection', unit_id=unit_id, conn_id=conn.id) }}" style="display:inline;" onsubmit="return confirm('Remove this connection?');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn--ghost btn--sm" style="color:var(--color-danger,#e53e3e);">Remove</button>
+        </form>
+        <form method="post" action="{{ url_for('connect.block_user', unit_id=unit_id, target_id=peers[conn.id].peer_id) }}" style="display:inline;" onsubmit="return confirm('Block this user?');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn--ghost btn--sm" style="color:var(--color-danger,#e53e3e);">Block</button>
+        </form>
+      </div>
+      {% endfor %}
+    {% else %}
+      <p style="color:var(--color-text-muted);">You haven't connected with anyone yet. <a href="{{ url_for('discover.discover_students', unit_id=unit_id) }}">Discover students</a> to get started.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

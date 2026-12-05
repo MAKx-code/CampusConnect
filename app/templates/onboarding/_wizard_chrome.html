@@ -1,0 +1,36 @@
+{#
+  _wizard_chrome.html — shared wizard UI helpers (included via {% from %})
+  Usage:
+    {% from "onboarding/_wizard_chrome.html" import wizard_shell, step_btn %}
+#}
+
+{% macro step_panel(step_id, current_step, complete) %}
+  <div id="step-{{ step_id }}"
+       {% if step_id != current_step or complete %}style="display:none;"{% endif %}>
+    {{ caller() }}
+  </div>
+{% endmacro %}
+
+{% macro nav_btn(step_id, next_step, role_name, label="Next →") %}
+  <button type="button" class="btn btn--primary"
+          data-current-step="{{ step_id }}"
+          data-next-step="{{ next_step or '' }}"
+          data-mark-url="{{ url_for('onboarding.mark_step', role_name=role_name) }}"
+          data-complete-url="{{ url_for('onboarding.complete', role_name=role_name) }}">
+    {{ label }}
+  </button>
+{% endmacro %}
+
+{% macro skip_btn(role_name) %}
+  <form method="post" action="{{ url_for('onboarding.skip', role_name=role_name) }}" style="display:inline;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn btn--ghost btn--sm">Skip all</button>
+  </form>
+{% endmacro %}
+
+{% macro reset_btn(role_name) %}
+  <form method="post" action="{{ url_for('onboarding.reset', role_name=role_name) }}" style="display:inline;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn btn--ghost btn--sm">Restart wizard</button>
+  </form>
+{% endmacro %}

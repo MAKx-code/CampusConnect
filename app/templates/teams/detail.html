@@ -1,0 +1,553 @@
+{% extends "app_base.html" %}
+{% block title %}{{ team.name }} — CampusConnect{% endblock %}
+{% block content %}
+<div style="max-width:900px;margin:var(--space-8) auto;padding:0 var(--space-4);">
+
+  <a href="{{ url_for('teams.dashboard', unit_id=unit_id) }}" style="font-size:var(--text-sm);color:var(--color-text-muted);text-decoration:none;display:block;margin-bottom:var(--space-4);">← Team Rooms</a>
+
+  <!-- Team header -->
+  <div class="card" style="margin-bottom:var(--space-6);">
+    {% if team.banner_url %}
+    <img src="{{ url_for('teams.serve_banner', filename=team.banner_url) }}"
+         alt="Team banner"
+         style="width:100%;max-height:200px;object-fit:cover;border-radius:var(--radius-sm);margin-bottom:var(--space-4);">
+    {% endif %}
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:var(--space-4);flex-wrap:wrap;">
+      <div style="flex:1;">
+        <h1 style="font-size:var(--text-2xl);font-weight:700;margin-bottom:var(--space-2);">{{ team.name }}</h1>
+        <div style="font-size:var(--text-sm);color:var(--color-text-muted);margin-bottom:var(--space-2);">
+          {{ team.category.value }} &nbsp;·&nbsp;
+          {%- set _is_full = (member_data|length >= team.max_members) -%}
+          {%- set _deadline_passed = (team.recruitment_deadline is not none) and (utc_aware(team.recruitment_deadline) <= now) -%}
+          {% if _is_full %}
+          <span style="color:var(--color-warning,#d97706);font-weight:600;">FULL</span>
+          {% elif _deadline_passed %}
+          <span style="color:var(--color-text-muted);font-weight:600;">RECRUITMENT EXPIRED</span>
+          {% elif team.recruitment_status.value == 'OPEN' %}
+          <span style="color:var(--color-accent);">OPEN</span>
+          {% else %}
+          <span style="color:var(--color-text-muted);">CLOSED</span>
+          {% endif %}
+          &nbsp;·&nbsp; {{ member_data|length }}/{{ team.max_members }} members
+          {% if team.recruitment_deadline %}
+          &nbsp;·&nbsp; Deadline: {{ team.recruitment_deadline.strftime('%d %b %Y') }}
+          {% endif %}
+        </div>
+        {% if team.description %}
+        <p style="color:var(--color-text-muted);font-size:var(--text-sm);margin-bottom:var(--space-2);">{{ team.description }}</p>
+        {% endif %}
+        {% if team.skills_required %}
+        <p style="font-size:var(--text-xs);color:var(--color-text-muted);">Skills: {{ team.skills_required }}</p>
+        {% endif %}
+      </div>
+
+      <!-- Leader actions -->
+      {% if is_leader %}
+      <div style="display:flex;flex-direction:column;gap:var(--space-2);min-width:160px;">
+        <button onclick="document.getElementById('edit-panel').style.display='block';" class="btn btn--ghost btn--sm">Edit Team</button>
+        <form method="post" action="{{ url_for('teams.edit_team', unit_id=unit_id, team_id=team.id) }}" id="recruitment-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="recruitment_status" value="{{ 'CLOSED' if team.recruitment_status.value == 'OPEN' else 'OPEN' }}">
+          <button type="submit" class="btn btn--ghost btn--sm" style="width:100%;">
+            {% if team.recruitment_status.value == 'OPEN' %}Close Recruitment{% else %}Open Recruitment{% endif %}
+          </button>
+        </form>
+        <form method="post"
+              action="{{ url_for('teams.delete_team', unit_id=unit_id, team_id=team.id) }}"
+              onsubmit="return confirm('Delete this team? All members will immediately lose access. This cannot be undone.');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn--ghost btn--sm"
+                  style="width:100%;color:var(--color-danger,#e53e3e);">
+            Delete Team
+          </button>
+        </form>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Edit panel (hidden by default) -->
+  {% if is_leader %}
+  <div id="edit-panel" style="display:none;margin-bottom:var(--space-6);">
+    <div class="card">
+      <h2 style="font-size:var(--text-lg);font-weight:600;margin-bottom:var(--space-4);">Edit Team</h2>
+      <form method="post" action="{{ url_for('teams.edit_team', unit_id=unit_id, team_id=team.id) }}" style="display:flex;flex-direction:column;gap:var(--space-4);">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div>
+          <label style="display:block;font-size:var(--text-sm);font-weight:600;margin-bottom:var(--space-1);">Name</label>
+          <input type="text" name="name" value="{{ team.name }}" maxlength="120"
+                 style="width:100%;padding:var(--space-2) var(--space-3);background:var(--color-surface-elevated);border:1px solid var(--color-border);border-radius:var(--radius-md);color:var(--color-text);box-sizing:border-box;" />
+        </div>
+        <div>
+          <label style="display:block;font-size:var(--text-sm);font-weight:600;margin-bottom:var(--space-1);">Description</label>
+          <textarea name="description" rows="2" maxlength="1000"
+                    style="width:100%;padding:var(--space-2) var(--space-3);background:var(--color-surface-elevated);border:1px solid var(--color-border);border-radius:var(--radius-md);color:var(--color-text);resize:vertical;box-sizing:border-box;">{{ team.description or '' }}</textarea>
+        </div>
+        <div style="display:flex;gap:var(--space-3);flex-wrap:wrap;">
+          <div>
+            <label style="display:block;font-size:var(--text-sm);font-weight:600;margin-bottom:var(--space-1);">Category</label>
+            <select name="category" style="padding:var(--space-2) var(--space-3);background:var(--color-surface-elevated);border:1px solid var(--color-border);border-radius:var(--radius-md);color:var(--color-text);">
+              {% for cat in categories %}<option value="{{ cat.value }}" {% if cat.value == team.category.value %}selected{% endif %}>{{ cat.value }}</option>{% endfor %}
+            </select>
+          </div>
+          <div>
+            <label style="display:block;font-size:var(--text-sm);font-weight:600;margin-bottom:var(--space-1);">Max Members</label>
+            <input type="number" name="max_members" value="{{ team.max_members }}" min="2" max="50"
+                   style="width:80px;padding:var(--space-2) var(--space-3);background:var(--color-surface-elevated);border:1px solid var(--color-border);border-radius:var(--radius-md);color:var(--color-text);" />
+          </div>
+        </div>
+        <div>
+          <label style="display:block;font-size:var(--text-sm);font-weight:600;margin-bottom:var(--space-1);">Skills Required</label>
+          <input type="text" name="skills_required" value="{{ team.skills_required or '' }}" maxlength="500"
+                 style="width:100%;padding:var(--space-2) var(--space-3);background:var(--color-surface-elevated);border:1px solid var(--color-border);border-radius:var(--radius-md);color:var(--color-text);box-sizing:border-box;" />
+        </div>
+        <div>
+          <label style="display:block;font-size:var(--text-sm);font-weight:600;margin-bottom:var(--space-1);">
+            Recruitment Deadline <span style="color:var(--color-text-muted);font-weight:400;">(optional)</span>
+          </label>
+          <input type="datetime-local" name="recruitment_deadline"
+                 value="{{ team.recruitment_deadline.strftime('%Y-%m-%dT%H:%M') if team.recruitment_deadline else '' }}"
+                 style="padding:var(--space-2) var(--space-3);background:var(--color-surface-elevated);border:1px solid var(--color-border);border-radius:var(--radius-md);color:var(--color-text);" />
+          <label style="font-size:var(--text-sm);display:block;margin-top:var(--space-1);">
+            <input type="checkbox" name="clear_deadline"> Clear deadline
+          </label>
+        </div>
+        <div>
+          <button type="submit" class="btn btn--primary btn--sm">Save Changes</button>
+          <button type="button" onclick="document.getElementById('edit-panel').style.display='none';" class="btn btn--ghost btn--sm" style="margin-left:var(--space-2);">Cancel</button>
+        </div>
+      </form>
+      <!-- Banner upload (separate form — file upload cannot mix with CSRF-only form) -->
+      <div style="margin-top:var(--space-4);padding-top:var(--space-4);border-top:1px solid var(--color-border);">
+        <h3 style="font-size:var(--text-sm);font-weight:600;margin-bottom:var(--space-3);">Recruitment Banner</h3>
+        <form method="post" action="{{ url_for('teams.upload_banner', unit_id=unit_id, team_id=team.id) }}"
+              enctype="multipart/form-data" style="display:flex;align-items:center;gap:var(--space-3);flex-wrap:wrap;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="file" name="banner" accept="image/*"
+                 style="font-size:var(--text-sm);color:var(--color-text);">
+          <button type="submit" class="btn btn--ghost btn--sm">Upload Banner</button>
+        </form>
+        {% if team.banner_url %}
+        <form method="post" action="{{ url_for('teams.remove_banner', unit_id=unit_id, team_id=team.id) }}"
+              style="margin-top:var(--space-2);" onsubmit="return confirm('Remove team banner?');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn--ghost btn--sm" style="font-size:var(--text-xs);color:var(--color-danger,#e53e3e);">Remove Banner</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--space-6);">
+
+    <!-- Members -->
+    <section id="detail-members-section">
+      <h2 id="detail-members-heading" style="font-size:var(--text-lg);font-weight:600;margin-bottom:var(--space-4);">Members ({{ member_data|length }})</h2>
+      <div id="detail-members-list">
+      {% for item in member_data %}
+      <div class="card" style="margin-bottom:var(--space-2);display:flex;align-items:center;gap:var(--space-3);">
+        <div style="flex:1;">
+          <strong>{{ item.display_name }}</strong>
+          {% if item.member.role.value == 'LEADER' %}
+          <span style="font-size:var(--text-xs);background:var(--color-accent);color:#000;padding:1px 6px;border-radius:9999px;margin-left:var(--space-2);">Leader</span>
+          {% endif %}
+        </div>
+        {% if is_leader and item.member.user_id != current_user.id %}
+        <form method="post" action="{{ url_for('teams.remove_member', unit_id=unit_id, team_id=team.id, member_id=item.member.user_id) }}" onsubmit="return confirm('Remove this member?');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn--ghost btn--sm" style="color:var(--color-danger,#e53e3e);font-size:var(--text-xs);">Remove</button>
+        </form>
+        {% endif %}
+      </div>
+      {% endfor %}
+      </div><!-- /detail-members-list -->
+
+      {% if is_leader and member_data|length > 1 %}
+      <details style="margin-top:var(--space-3);">
+        <summary style="font-size:var(--text-sm);color:var(--color-text-muted);cursor:pointer;">Transfer Leadership</summary>
+        <form method="post" action="{{ url_for('teams.transfer_leadership', unit_id=unit_id, team_id=team.id) }}" style="margin-top:var(--space-3);display:flex;gap:var(--space-2);">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <select name="new_leader_id" style="flex:1;padding:var(--space-2) var(--space-3);background:var(--color-surface-elevated);border:1px solid var(--color-border);border-radius:var(--radius-md);color:var(--color-text);">
+            {% for item in member_data %}
+            {% if item.member.user_id != current_user.id %}
+            <option value="{{ item.member.user_id }}">{{ item.display_name }}</option>
+            {% endif %}
+            {% endfor %}
+          </select>
+          <button type="submit" class="btn btn--ghost btn--sm">Transfer</button>
+        </form>
+      </details>
+      {% endif %}
+
+      {% if is_member and not is_leader %}
+      <form method="post" action="{{ url_for('teams.leave_team', unit_id=unit_id, team_id=team.id) }}" onsubmit="return confirm('Leave this team?');" style="margin-top:var(--space-4);">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn--ghost btn--sm" style="color:var(--color-danger,#e53e3e);">Leave Team</button>
+      </form>
+      {% endif %}
+    </section>
+
+    <!-- Right column -->
+    <div>
+
+      <!-- Faculty Mentors -->
+      <section style="margin-bottom:var(--space-6);">
+        <h2 style="font-size:var(--text-lg);font-weight:600;margin-bottom:var(--space-4);">Faculty Mentors</h2>
+        {% if mentor_data %}
+          {% for item in mentor_data %}
+          <div class="card" style="margin-bottom:var(--space-2);display:flex;align-items:center;gap:var(--space-3);">
+            <div style="flex:1;">
+              <strong>{{ item.display_name }}</strong>
+              <span style="font-size:var(--text-xs);color:var(--color-text-muted);margin-left:var(--space-2);">{{ item.rel.mentor_role.value }}</span>
+            </div>
+            {% if is_leader %}
+            <form method="post" action="{{ url_for('teams.remove_mentor', unit_id=unit_id, team_id=team.id, rel_id=item.rel.id) }}" onsubmit="return confirm('Remove mentor?');">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn--ghost btn--sm" style="font-size:var(--text-xs);">Remove</button>
+            </form>
+            {% endif %}
+          </div>
+          {% endfor %}
+        {% else %}
+          <p style="font-size:var(--text-sm);color:var(--color-text-muted);">No faculty mentors assigned.</p>
+        {% endif %}
+
+        {% if is_leader %}
+        <details style="margin-top:var(--space-3);">
+          <summary style="font-size:var(--text-sm);color:var(--color-text-muted);cursor:pointer;">Assign Faculty Mentor</summary>
+          <form method="post" action="{{ url_for('teams.assign_mentor', unit_id=unit_id, team_id=team.id) }}" style="margin-top:var(--space-3);display:flex;flex-direction:column;gap:var(--space-2);">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="text" name="faculty_id" placeholder="Faculty user ID"
+                   style="padding:var(--space-2) var(--space-3);background:var(--color-surface-elevated);border:1px solid var(--color-border);border-radius:var(--radius-md);color:var(--color-text);" />
+            <select name="mentor_role" style="padding:var(--space-2) var(--space-3);background:var(--color-surface-elevated);border:1px solid var(--color-border);border-radius:var(--radius-md);color:var(--color-text);">
+              <option value="MENTOR">Mentor</option>
+              <option value="SUPERVISOR">Supervisor</option>
+            </select>
+            <button type="submit" class="btn btn--primary btn--sm">Assign</button>
+          </form>
+        </details>
+        {% endif %}
+      </section>
+
+      <!-- Join / Invite controls -->
+      {% if is_student and not is_member %}
+        {% if team.recruitment_status.value == 'OPEN' %}
+          {% if existing_invitation %}
+          <div class="card" style="margin-bottom:var(--space-4);">
+            <p style="font-size:var(--text-sm);color:var(--color-text-muted);">You have a pending invitation from this team.</p>
+            <div style="display:flex;gap:var(--space-2);margin-top:var(--space-3);">
+              <form method="post" action="{{ url_for('teams.accept_invitation', unit_id=unit_id, team_id=team.id, inv_id=existing_invitation.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn--primary btn--sm">Accept Invitation</button>
+              </form>
+              <form method="post" action="{{ url_for('teams.reject_invitation', unit_id=unit_id, team_id=team.id, inv_id=existing_invitation.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn--ghost btn--sm">Decline</button>
+              </form>
+            </div>
+          </div>
+          {% elif existing_request %}
+          <div class="card" style="margin-bottom:var(--space-4);">
+            <p style="font-size:var(--text-sm);color:var(--color-text-muted);">Join request pending.</p>
+          </div>
+          {% elif member_data|length < team.max_members %}
+          <div class="card" style="margin-bottom:var(--space-4);">
+            <h3 style="font-size:var(--text-base);font-weight:600;margin-bottom:var(--space-3);">Request to Join</h3>
+            <form method="post" action="{{ url_for('teams.submit_join_request', unit_id=unit_id, team_id=team.id) }}" style="display:flex;flex-direction:column;gap:var(--space-3);">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <textarea name="message" rows="2" maxlength="500" placeholder="Briefly introduce yourself (optional)"
+                        style="padding:var(--space-2) var(--space-3);background:var(--color-surface-elevated);border:1px solid var(--color-border);border-radius:var(--radius-md);color:var(--color-text);resize:vertical;"></textarea>
+              <button type="submit" class="btn btn--primary btn--sm">Submit Request</button>
+            </form>
+          </div>
+          {% endif %}
+        {% endif %}
+      {% endif %}
+
+      <!-- Invite panel (leaders) -->
+      {% if is_leader %}
+      <section style="margin-bottom:var(--space-6);">
+        <h2 style="font-size:var(--text-lg);font-weight:600;margin-bottom:var(--space-4);">Invite a Student</h2>
+        <form method="post" action="{{ url_for('teams.send_invitation', unit_id=unit_id, team_id=team.id) }}"
+              id="invite-form" style="display:flex;flex-direction:column;gap:var(--space-2);">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <!-- Hidden field that carries the final email/UUID submitted -->
+          <input type="hidden" name="invitee_id" id="invite-hidden">
+          <div style="position:relative;">
+            <input type="text" id="invite-search"
+                   placeholder="Search by name or email…"
+                   autocomplete="off"
+                   style="width:100%;padding:var(--space-2) var(--space-3);background:var(--color-surface-elevated);border:1px solid var(--color-border);border-radius:var(--radius-md);color:var(--color-text);box-sizing:border-box;" />
+            <!-- Autocomplete dropdown -->
+            <ul id="invite-results"
+                style="display:none;position:absolute;top:100%;left:0;right:0;z-index:200;
+                       background:var(--color-surface-elevated);border:1px solid var(--color-border);
+                       border-radius:var(--radius-md);margin:2px 0 0;padding:0;list-style:none;
+                       max-height:220px;overflow-y:auto;box-shadow:0 4px 12px rgba(0,0,0,.18);">
+            </ul>
+          </div>
+          <!-- Selected student preview -->
+          <div id="invite-selected" style="display:none;font-size:var(--text-sm);color:var(--color-text-muted);padding:var(--space-1) var(--space-2);
+               background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);">
+          </div>
+          <div style="display:flex;gap:var(--space-2);">
+            <button type="submit" class="btn btn--primary btn--sm" id="invite-submit" disabled>Invite</button>
+            <button type="button" class="btn btn--ghost btn--sm" id="invite-clear" style="display:none;">Clear</button>
+          </div>
+        </form>
+        <script>
+        (function () {
+          var searchUrl = "{{ url_for('teams.search_students', unit_id=unit_id) }}";
+          var input    = document.getElementById("invite-search");
+          var hidden   = document.getElementById("invite-hidden");
+          var results  = document.getElementById("invite-results");
+          var preview  = document.getElementById("invite-selected");
+          var submitBtn = document.getElementById("invite-submit");
+          var clearBtn  = document.getElementById("invite-clear");
+          var debounce  = null;
+          var current   = [];
+
+          function showResults(items) {
+            current = items;
+            results.innerHTML = "";
+            if (!items.length) { results.style.display = "none"; return; }
+            items.forEach(function (s, i) {
+              var li = document.createElement("li");
+              li.style.cssText = "padding:8px 12px;cursor:pointer;border-bottom:1px solid var(--color-border);font-size:var(--text-sm);";
+              li.innerHTML = "<strong>" + _esc(s.display_name) + "</strong>"
+                           + " <span style='color:var(--color-text-muted);font-size:var(--text-xs);'>" + _esc(s.email) + "</span>";
+              li.addEventListener("mousedown", function (e) {
+                e.preventDefault();
+                selectStudent(s);
+              });
+              li.addEventListener("mouseover", function () { li.style.background = "var(--color-surface)"; });
+              li.addEventListener("mouseout",  function () { li.style.background = ""; });
+              results.appendChild(li);
+            });
+            results.style.display = "block";
+          }
+
+          function selectStudent(s) {
+            hidden.value       = s.email;
+            input.value        = s.display_name + " (" + s.email + ")";
+            input.readOnly     = true;
+            preview.textContent = "Will invite: " + s.display_name + " — " + s.email;
+            preview.style.display = "block";
+            submitBtn.disabled = false;
+            clearBtn.style.display = "inline-flex";
+            results.style.display  = "none";
+          }
+
+          function clearSelection() {
+            hidden.value       = "";
+            input.value        = "";
+            input.readOnly     = false;
+            preview.style.display  = "none";
+            submitBtn.disabled = true;
+            clearBtn.style.display = "none";
+            current = [];
+          }
+
+          function _esc(str) {
+            return String(str).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+          }
+
+          input.addEventListener("input", function () {
+            var q = input.value.trim();
+            clearTimeout(debounce);
+            if (q.length < 2) { results.style.display = "none"; return; }
+            debounce = setTimeout(function () {
+              fetch(searchUrl + "?q=" + encodeURIComponent(q))
+                .then(function (r) { return r.json(); })
+                .then(showResults)
+                .catch(function () { results.style.display = "none"; });
+            }, 200);
+          });
+
+          input.addEventListener("blur", function () {
+            setTimeout(function () { results.style.display = "none"; }, 150);
+          });
+
+          clearBtn.addEventListener("click", clearSelection);
+
+          /* Prevent form submit with nothing selected */
+          document.getElementById("invite-form").addEventListener("submit", function (e) {
+            if (!hidden.value.trim()) {
+              e.preventDefault();
+              input.focus();
+            }
+          });
+        }());
+        </script>
+      </section>
+      {% endif %}
+
+      <!-- Pending join requests (leader only) -->
+      <section id="detail-requests-section" {% if not (is_leader and request_data) %}style="display:none;"{% endif %}>
+        <h2 id="detail-requests-heading" style="font-size:var(--text-lg);font-weight:600;margin-bottom:var(--space-4);">
+          Pending Requests <span style="font-size:var(--text-sm);color:var(--color-accent);">({{ request_data|length }})</span>
+        </h2>
+        <div id="detail-requests-list">
+        {% for item in request_data %}
+        <div class="card" style="margin-bottom:var(--space-2);">
+          <div style="display:flex;align-items:center;gap:var(--space-3);">
+            <div style="flex:1;">
+              <strong>{{ item.display_name }}</strong>
+              {% if item.req.message %}
+              <p style="font-size:var(--text-xs);color:var(--color-text-muted);margin-top:2px;">{{ item.req.message }}</p>
+              {% endif %}
+            </div>
+            <form method="post" action="{{ url_for('teams.approve_join_request', unit_id=unit_id, team_id=team.id, req_id=item.req.id) }}" style="display:inline;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn--primary btn--sm">Approve</button>
+            </form>
+            <form method="post" action="{{ url_for('teams.reject_join_request', unit_id=unit_id, team_id=team.id, req_id=item.req.id) }}" style="display:inline;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn--ghost btn--sm">Reject</button>
+            </form>
+          </div>
+        </div>
+        {% endfor %}
+        </div><!-- /detail-requests-list -->
+      </section>
+
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+  /*
+   * Team detail live-update — 3 second polling interval.
+   *
+   * On each cycle the server returns member list and pending join-request list.
+   * When the token changes we update ONLY the two dynamic sections in-place:
+   *   #detail-members-list / #detail-members-heading
+   *   #detail-requests-section / #detail-requests-list / #detail-requests-heading
+   *
+   * On 404 (team deleted) we redirect to the teams dashboard — the page cannot
+   * be used anymore so navigation is appropriate there.
+   *
+   * We never reload the entire page so the edit panel, invite form, and other
+   * in-progress interactions are never disrupted.
+   *
+   * Pauses automatically while the tab is hidden.
+   */
+  var POLL_URL    = {{ url_for('teams.poll_team_state', unit_id=unit_id, team_id=team.id) | tojson }};
+  var DASH_URL    = {{ url_for('teams.dashboard', unit_id=unit_id) | tojson }};
+  var CSRF        = {{ csrf_token() | tojson }};
+  var CURRENT_UID = {{ current_user.id | tojson }};
+  var IS_LEADER   = {{ 'true' if is_leader else 'false' }};
+  var POLL_MS     = 3000;
+  var lastToken   = null;
+  var timer       = null;
+
+  /* ── Helpers ─────────────────────────────────────────────────────── */
+  function _esc(s) {
+    return String(s)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+      .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function _csrfInput() {
+    return '<input type="hidden" name="csrf_token" value="' + _esc(CSRF) + '">';
+  }
+
+  /* ── Build a member card row ─────────────────────────────────────── */
+  function _buildMemberCard(m) {
+    var removeBtn = '';
+    if (IS_LEADER && m.user_id !== CURRENT_UID) {
+      removeBtn = '<form method="post" action="' + _esc(m.remove_url) + '"'
+        + ' onsubmit="return confirm(\'Remove this member?\');">'
+        + _csrfInput()
+        + '<button class="btn btn--ghost btn--sm"'
+        + ' style="color:var(--color-danger,#e53e3e);font-size:var(--text-xs);">Remove</button>'
+        + '</form>';
+    }
+    var leaderBadge = m.is_leader
+      ? '<span style="font-size:var(--text-xs);background:var(--color-accent);color:#000;'
+        + 'padding:1px 6px;border-radius:9999px;margin-left:var(--space-2);">Leader</span>'
+      : '';
+    return '<div class="card" style="margin-bottom:var(--space-2);display:flex;align-items:center;gap:var(--space-3);">'
+      + '<div style="flex:1;"><strong>' + _esc(m.display_name) + '</strong>' + leaderBadge + '</div>'
+      + removeBtn
+      + '</div>';
+  }
+
+  /* ── Build a pending-request card ────────────────────────────────── */
+  function _buildRequestCard(r) {
+    var msgHtml = r.message
+      ? '<p style="font-size:var(--text-xs);color:var(--color-text-muted);margin-top:2px;">' + _esc(r.message) + '</p>'
+      : '';
+    return '<div class="card" style="margin-bottom:var(--space-2);">'
+      + '<div style="display:flex;align-items:center;gap:var(--space-3);">'
+      + '<div style="flex:1;"><strong>' + _esc(r.display_name) + '</strong>' + msgHtml + '</div>'
+      + '<form method="post" action="' + _esc(r.approve_url) + '" style="display:inline;">'
+      + _csrfInput() + '<button class="btn btn--primary btn--sm">Approve</button></form>'
+      + '<form method="post" action="' + _esc(r.reject_url) + '" style="display:inline;">'
+      + _csrfInput() + '<button class="btn btn--ghost btn--sm">Reject</button></form>'
+      + '</div></div>';
+  }
+
+  /* ── Section updaters ────────────────────────────────────────────── */
+  function _updateMembers(members) {
+    var heading = document.getElementById('detail-members-heading');
+    var list    = document.getElementById('detail-members-list');
+    if (!list) return;
+    if (heading) heading.textContent = 'Members (' + members.length + ')';
+    list.innerHTML = members.map(_buildMemberCard).join('');
+  }
+
+  function _updateRequests(requests) {
+    var sec     = document.getElementById('detail-requests-section');
+    var heading = document.getElementById('detail-requests-heading');
+    var list    = document.getElementById('detail-requests-list');
+    if (!sec || !list) return;
+    if (!IS_LEADER || !requests.length) {
+      sec.style.display = 'none';
+      return;
+    }
+    sec.style.display = '';
+    if (heading) {
+      heading.innerHTML = 'Pending Requests '
+        + '<span style="font-size:var(--text-sm);color:var(--color-accent);">(' + requests.length + ')</span>';
+    }
+    list.innerHTML = requests.map(_buildRequestCard).join('');
+  }
+
+  /* ── Poll cycle ──────────────────────────────────────────────────── */
+  function poll() {
+    fetch(POLL_URL, { credentials: 'same-origin' })
+      .then(function (r) {
+        if (r.status === 404) {
+          // Team deleted — navigate to dashboard (this page has no valid content).
+          window.location.href = DASH_URL;
+          return null;
+        }
+        return r.ok ? r.json() : null;
+      })
+      .then(function (data) {
+        if (!data || !data.token) return;
+        if (lastToken !== null && data.token === lastToken) return; // no change
+        lastToken = data.token;
+        _updateMembers(data.members || []);
+        _updateRequests(data.pending_requests || []);
+      })
+      .catch(function () {});
+  }
+
+  function start() { if (timer === null) timer = setInterval(poll, POLL_MS); }
+  function stop()  { if (timer !== null) { clearInterval(timer); timer = null; } }
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') { stop(); }
+    else { poll(); start(); }
+  });
+
+  start();
+}());
+</script>
+{% endblock %}

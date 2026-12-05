@@ -1,0 +1,295 @@
+{% extends "app_base.html" %}
+{% block title %}Edit Profile — CampusConnect{% endblock %}
+
+{% block extra_css %}
+<style>
+  /* ── Edit Profile layout ── */
+  .ep-wrap {
+    max-width: 680px;
+    margin: var(--space-8) auto;
+    padding: 0 var(--space-4);
+  }
+
+  .ep-header {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    margin-bottom: var(--space-8);
+  }
+
+  .ep-avatar {
+    position: relative;
+    width: 86px;
+    height: 86px;
+    flex-shrink: 0;
+  }
+
+  .ep-avatar__img {
+    width: 86px;
+    height: 86px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid var(--color-border);
+    background: var(--color-surface);
+  }
+
+  .ep-avatar__placeholder {
+    width: 86px;
+    height: 86px;
+    border-radius: 50%;
+    background: var(--color-surface);
+    border: 2px solid var(--color-border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    color: var(--color-text-muted);
+  }
+
+  .ep-header__meta h1 {
+    font-size: var(--text-xl);
+    font-weight: 700;
+    margin-bottom: var(--space-1);
+  }
+
+  .ep-header__meta p {
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+    margin: 0;
+  }
+
+  /* Section card */
+  .ep-section {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    padding: var(--space-6);
+    margin-bottom: var(--space-5);
+  }
+
+  .ep-section__title {
+    font-size: var(--text-xs);
+    font-weight: var(--font-weight-semibold);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--color-text-muted);
+    margin-bottom: var(--space-5);
+  }
+
+  /* Field + visibility row */
+  .ep-field {
+    margin-bottom: var(--space-5);
+  }
+
+  .ep-field:last-child {
+    margin-bottom: 0;
+  }
+
+  .ep-field__label {
+    display: block;
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text);
+    margin-bottom: var(--space-2);
+  }
+
+  .ep-field__hint {
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+    margin-top: var(--space-1);
+  }
+
+  .ep-vis-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin-top: var(--space-2);
+  }
+
+  .ep-vis-row label {
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+    white-space: nowrap;
+  }
+
+  .ep-vis-row select {
+    font-size: var(--text-xs);
+    padding: var(--space-1) var(--space-2);
+    width: auto;
+  }
+
+  /* Photo upload card */
+  .ep-photo-upload {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    flex-wrap: wrap;
+  }
+
+  .ep-photo-upload__file {
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* Actions bar */
+  .ep-actions {
+    display: flex;
+    gap: var(--space-3);
+    align-items: center;
+    padding-top: var(--space-2);
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="ep-wrap">
+
+  {# ── Page header with avatar ── #}
+  <div class="ep-header">
+    <div class="ep-avatar">
+      {% if profile.photo_filename %}
+        <img class="ep-avatar__img"
+             src="{{ url_for('profile.serve_photo', filename=profile.photo_filename) }}"
+             alt="Your current profile photo">
+      {% else %}
+        <div class="ep-avatar__placeholder" aria-label="No photo set">👤</div>
+      {% endif %}
+    </div>
+    <div class="ep-header__meta">
+      <h1>Edit Profile</h1>
+      <p>{{ profile.display_name }}</p>
+    </div>
+  </div>
+
+  {% if error %}
+    <div class="alert alert--danger" style="margin-bottom:var(--space-5);">{{ error }}</div>
+  {% endif %}
+
+  {# ════════════════════════════════════════════
+     Main profile form
+     ════════════════════════════════════════════ #}
+  <form method="post"
+        action="{{ url_for('profile.edit_profile', unit_id=unit_id, user_uuid=current_user.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    {# ── Personal Information ── #}
+    <div class="ep-section">
+      <div class="ep-section__title">Personal Information</div>
+
+      <div class="ep-field">
+        <label class="ep-field__label" for="ep-display-name">Display Name <span aria-hidden="true">*</span></label>
+        <input class="form-input" id="ep-display-name" type="text" name="display_name"
+               value="{{ profile.display_name }}" minlength="2" maxlength="120" required>
+        <p class="ep-field__hint">
+          Visible to campus members. Separate from your verified institutional name on record —
+          changing it does not affect the official registry.
+        </p>
+      </div>
+    </div>
+
+    {# ── Bio ── #}
+    <div class="ep-section">
+      <div class="ep-section__title">Bio</div>
+
+      <div class="ep-field">
+        <label class="ep-field__label" for="ep-bio">About You</label>
+        <textarea class="form-input" id="ep-bio" name="bio" rows="4">{{ profile.bio or '' }}</textarea>
+        <div class="ep-vis-row">
+          <label for="ep-vis-bio">Visibility</label>
+          <select class="form-input" id="ep-vis-bio" name="visibility_bio">
+            <option value="UNIT_ONLY" {% if profile.visibility_bio.value == 'UNIT_ONLY' %}selected{% endif %}>Visible to campus</option>
+            <option value="PRIVATE"   {% if profile.visibility_bio.value == 'PRIVATE'   %}selected{% endif %}>Private</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    {# ── Academic Information ── #}
+    <div class="ep-section">
+      <div class="ep-section__title">Academic Information</div>
+
+      <div class="ep-field">
+        <label class="ep-field__label" for="ep-skills">Skills</label>
+        <input class="form-input" id="ep-skills" type="text" name="skills"
+               value="{{ profile.skills or '' }}" placeholder="e.g. Python, Machine Learning, Design">
+        <p class="ep-field__hint">Separate each skill with a comma.</p>
+        <div class="ep-vis-row">
+          <label for="ep-vis-skills">Visibility</label>
+          <select class="form-input" id="ep-vis-skills" name="visibility_skills">
+            <option value="UNIT_ONLY" {% if profile.visibility_skills.value == 'UNIT_ONLY' %}selected{% endif %}>Visible to campus</option>
+            <option value="PRIVATE"   {% if profile.visibility_skills.value == 'PRIVATE'   %}selected{% endif %}>Private</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="ep-field">
+        <label class="ep-field__label" for="ep-interests">Interests</label>
+        <input class="form-input" id="ep-interests" type="text" name="interests"
+               value="{{ profile.interests or '' }}" placeholder="e.g. AI, Robotics, Open Source">
+        <p class="ep-field__hint">Separate each interest with a comma.</p>
+        <div class="ep-vis-row">
+          <label for="ep-vis-interests">Visibility</label>
+          <select class="form-input" id="ep-vis-interests" name="visibility_interests">
+            <option value="UNIT_ONLY" {% if profile.visibility_interests.value == 'UNIT_ONLY' %}selected{% endif %}>Visible to campus</option>
+            <option value="PRIVATE"   {% if profile.visibility_interests.value == 'PRIVATE'   %}selected{% endif %}>Private</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="ep-field">
+        <label class="ep-field__label" for="ep-portfolio">Portfolio URL</label>
+        <input class="form-input" id="ep-portfolio" type="url" name="portfolio_url"
+               value="{{ profile.portfolio_url or '' }}" placeholder="https://…">
+        <div class="ep-vis-row">
+          <label for="ep-vis-portfolio">Visibility</label>
+          <select class="form-input" id="ep-vis-portfolio" name="visibility_portfolio">
+            <option value="UNIT_ONLY" {% if profile.visibility_portfolio.value == 'UNIT_ONLY' %}selected{% endif %}>Visible to campus</option>
+            <option value="PRIVATE"   {% if profile.visibility_portfolio.value == 'PRIVATE'   %}selected{% endif %}>Private</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    {# ── Photo visibility (standalone — photo upload is a separate form below) ── #}
+    <div class="ep-section">
+      <div class="ep-section__title">Profile Photo Visibility</div>
+      <div class="ep-field">
+        <label class="ep-field__label" for="ep-vis-photo">Who can see your photo</label>
+        <select class="form-input" id="ep-vis-photo" name="visibility_photo" style="width:auto;">
+          <option value="UNIT_ONLY" {% if profile.visibility_photo.value == 'UNIT_ONLY' %}selected{% endif %}>Visible to campus</option>
+          <option value="PRIVATE"   {% if profile.visibility_photo.value == 'PRIVATE'   %}selected{% endif %}>Private</option>
+        </select>
+      </div>
+    </div>
+
+    {# ── Save / Cancel ── #}
+    <div class="ep-actions">
+      <button type="submit" class="btn btn--primary">Save Changes</button>
+      <a href="{{ url_for('profile.view_profile', unit_id=unit_id, user_uuid=current_user.id) }}"
+         class="btn btn--ghost">Cancel</a>
+    </div>
+  </form>
+
+  {# ════════════════════════════════════════════
+     Photo upload — separate form/action
+     ════════════════════════════════════════════ #}
+  <div class="ep-section" style="margin-top:var(--space-6);">
+    <div class="ep-section__title">Change Profile Photo</div>
+    <form method="post" enctype="multipart/form-data"
+          action="{{ url_for('profile.upload_photo', unit_id=unit_id, user_uuid=current_user.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="ep-photo-upload">
+        <div class="ep-photo-upload__file">
+          <input type="file" name="photo" id="ep-photo-file"
+                 accept="image/jpeg,image/png,image/webp,image/gif">
+          <p class="ep-field__hint" style="margin-top:var(--space-2);">
+            JPEG, PNG, WebP or GIF. Max 2 MB, max 4000×4000 px.
+          </p>
+        </div>
+        <button type="submit" class="btn btn--ghost btn--sm">Upload Photo</button>
+      </div>
+    </form>
+  </div>
+
+</div>
+{% endblock %}

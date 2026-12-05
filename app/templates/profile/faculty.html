@@ -1,0 +1,154 @@
+{% extends "app_base.html" %}
+{% block title %}{{ view.display_name }} — Faculty — CampusConnect{% endblock %}
+{% block content %}
+<div style="max-width:720px;margin:var(--space-8) auto;padding:0 var(--space-4);">
+
+  {# Header #}
+  <div class="card" style="padding:var(--space-6);margin-bottom:var(--space-4);display:flex;gap:var(--space-5);align-items:flex-start;">
+    <div style="flex-shrink:0;">
+      {% if view.photo_filename %}
+      <img src="{{ url_for('profile.serve_photo', filename=view.photo_filename) }}"
+           alt="{{ view.display_name }}"
+           style="width:96px;height:96px;border-radius:50%;object-fit:cover;">
+      {% else %}
+      <div style="width:96px;height:96px;border-radius:50%;background:var(--color-surface);display:flex;align-items:center;justify-content:center;font-size:2.5rem;font-weight:700;color:var(--color-accent);">
+        {{ view.display_name[0].upper() }}
+      </div>
+      {% endif %}
+    </div>
+    <div style="flex:1;min-width:0;">
+      <h1 style="font-size:var(--text-2xl);font-weight:700;margin-bottom:var(--space-1);">{{ view.display_name }}</h1>
+      {% if view.verified_designation %}
+      <p style="color:var(--color-text-muted);font-size:var(--text-sm);margin-bottom:2px;">{{ view.verified_designation }}</p>
+      {% elif view.self_reported_designation %}
+      <p style="color:var(--color-text-muted);font-size:var(--text-sm);margin-bottom:2px;">
+        {{ view.self_reported_designation }}
+        <span style="font-size:var(--text-xs);color:var(--color-muted);"> (unverified)</span>
+      </p>
+      {% endif %}
+      <p style="color:var(--color-text-muted);font-size:var(--text-xs);">Faculty</p>
+      {% if view.is_own_profile %}
+      <div style="margin-top:var(--space-3);">
+        <a href="{{ url_for('profile.edit_profile', unit_id=unit_id, user_uuid=view.user_id) }}"
+           class="btn btn--ghost btn--sm">Edit Profile</a>
+      </div>
+      {% elif rel is defined and rel.is_blocked_by_me %}
+      <div style="margin-top:var(--space-3);display:flex;gap:var(--space-2);flex-wrap:wrap;">
+        <form method="post" action="{{ url_for('connect.unblock_user', unit_id=unit_id, target_id=view.user_id) }}" style="display:inline;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn--ghost btn--sm">Unblock</button>
+        </form>
+      </div>
+      {% elif rel is defined and rel.is_blocking_me %}
+      <div style="margin-top:var(--space-3);">
+        <span style="font-size:var(--text-xs);color:var(--color-text-muted);">Actions unavailable.</span>
+      </div>
+      {% else %}
+      <div style="margin-top:var(--space-3);display:flex;gap:var(--space-2);flex-wrap:wrap;">
+        {% if can_message %}
+        <a href="{{ url_for('messages.conversation_with', unit_id=unit_id, peer_id=view.user_id) }}"
+           class="btn btn--primary btn--sm">Message</a>
+        {% endif %}
+        {# Connection state for faculty profiles #}
+        {% if rel is defined %}
+          {% if rel.connection_state == 'connected' %}
+            <form method="post" action="{{ url_for('connect.remove_connection', unit_id=unit_id, conn_id=rel.connection.id) }}" style="display:inline;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn--ghost btn--sm">Connected ✓</button>
+            </form>
+          {% elif rel.connection_state == 'pending_sent' %}
+            <form method="post" action="{{ url_for('connect.cancel_request', unit_id=unit_id, conn_id=rel.connection.id) }}" style="display:inline;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn--ghost btn--sm">Request Sent</button>
+            </form>
+          {% elif rel.connection_state == 'pending_received' %}
+            <form method="post" action="{{ url_for('connect.accept_request', unit_id=unit_id, conn_id=rel.connection.id) }}" style="display:inline;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn--primary btn--sm">Accept</button>
+            </form>
+            <form method="post" action="{{ url_for('connect.reject_request', unit_id=unit_id, conn_id=rel.connection.id) }}" style="display:inline;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn--ghost btn--sm">Decline</button>
+            </form>
+          {% else %}
+            <form method="post" action="{{ url_for('connect.send_request', unit_id=unit_id, target_id=view.user_id) }}" style="display:inline;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn--ghost btn--sm">Connect</button>
+            </form>
+          {% endif %}
+          <form method="post" action="{{ url_for('connect.block_user', unit_id=unit_id, target_id=view.user_id) }}"
+                style="display:inline;" onsubmit="return confirm('Block this user?');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn--ghost btn--sm" style="color:var(--color-text-muted);">Block</button>
+          </form>
+        {% endif %}
+        {# Mentorship request button (students only) #}
+        {% if mentorship_state == 'can_request' %}
+        <button onclick="document.getElementById('mentorship-form').style.display='block'" class="btn btn--ghost btn--sm">Request Mentorship</button>
+        {% elif mentorship_state == 'pending' %}
+        <span style="font-size:var(--text-xs);padding:4px 10px;border-radius:9999px;background:var(--color-surface);border:1px solid var(--color-border);">Mentorship request pending</span>
+        {% elif mentorship_state == 'accepted' %}
+        <span style="font-size:var(--text-xs);padding:4px 10px;border-radius:9999px;background:var(--color-surface);border:1px solid var(--color-accent);color:var(--color-accent);">Mentorship active</span>
+        {% endif %}
+      </div>
+      {# Mentorship request form (hidden by default) #}
+      {% if mentorship_state == 'can_request' %}
+      <div id="mentorship-form" style="display:none;margin-top:var(--space-4);">
+        <form method="post" action="{{ url_for('mentorship.send_request', unit_id=unit_id, faculty_id=view.user_id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <textarea name="message" placeholder="Introduce yourself and explain what kind of mentorship you're seeking… (optional)" rows="3"
+            style="width:100%;background:var(--color-bg);border:1px solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-3);color:var(--color-text);font-size:var(--text-sm);resize:vertical;margin-bottom:var(--space-2);"></textarea>
+          <div style="display:flex;gap:var(--space-2);">
+            <button class="btn btn--primary btn--sm">Send Request</button>
+            <button type="button" onclick="document.getElementById('mentorship-form').style.display='none'" class="btn btn--ghost btn--sm">Cancel</button>
+          </div>
+        </form>
+      </div>
+      {% endif %}
+      {% endif %}
+    </div>
+  </div>
+
+  {# Bio #}
+  {% if view.professional_bio %}
+  <div class="card" style="padding:var(--space-5);margin-bottom:var(--space-4);">
+    <h2 style="font-size:var(--text-base);font-weight:600;margin-bottom:var(--space-2);">About</h2>
+    <p style="color:var(--color-text-muted);white-space:pre-wrap;">{{ view.professional_bio }}</p>
+  </div>
+  {% endif %}
+
+  {# Expertise #}
+  {% if view.expertise_list %}
+  <div class="card" style="padding:var(--space-5);margin-bottom:var(--space-4);">
+    <h2 style="font-size:var(--text-base);font-weight:600;margin-bottom:var(--space-3);">Areas of Expertise</h2>
+    <div style="display:flex;flex-wrap:wrap;gap:var(--space-2);">
+      {% for item in view.expertise_list %}
+      <span style="background:var(--color-surface);border:1px solid var(--color-border);border-radius:9999px;padding:2px 12px;font-size:var(--text-sm);">{{ item }}</span>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {# Research #}
+  {% if view.research_list %}
+  <div class="card" style="padding:var(--space-5);margin-bottom:var(--space-4);">
+    <h2 style="font-size:var(--text-base);font-weight:600;margin-bottom:var(--space-3);">Research Interests</h2>
+    <div style="display:flex;flex-wrap:wrap;gap:var(--space-2);">
+      {% for item in view.research_list %}
+      <span style="background:var(--color-surface);border:1px solid var(--color-border);border-radius:9999px;padding:2px 12px;font-size:var(--text-sm);">{{ item }}</span>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {# Portfolio #}
+  {% if view.portfolio_url %}
+  <div class="card" style="padding:var(--space-5);margin-bottom:var(--space-4);">
+    <h2 style="font-size:var(--text-base);font-weight:600;margin-bottom:var(--space-2);">Links</h2>
+    <a href="{{ view.portfolio_url }}" target="_blank" rel="noopener noreferrer"
+       style="color:var(--color-accent);">{{ view.portfolio_url }}</a>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

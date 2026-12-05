@@ -1,0 +1,47 @@
+{% extends "app_base.html" %}
+{% block title %}Opportunities — CampusConnect{% endblock %}
+{% block page_title %}Opportunities{% endblock %}
+{% block content %}
+<div style="max-width:760px;margin:var(--space-8) auto;padding:0 var(--space-4);">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--space-6);">
+    <h1 style="font-size:var(--text-2xl);font-weight:700;">Opportunities</h1>
+    {% if can_publish %}
+    <a href="{{ url_for('opportunities.create', unit_id=unit_id) }}" class="btn btn--primary btn--sm">+ Post Opportunity</a>
+    {% endif %}
+  </div>
+
+  <div style="display:flex;gap:var(--space-2);flex-wrap:wrap;margin-bottom:var(--space-5);">
+    <a href="{{ url_for('opportunities.list_opportunities', unit_id=unit_id) }}" class="btn btn--ghost btn--sm {% if not selected_type %}btn--primary{% endif %}">All</a>
+    {% for t in opp_types %}
+    <a href="{{ url_for('opportunities.list_opportunities', unit_id=unit_id, type=t.value) }}" class="btn btn--ghost btn--sm {% if selected_type == t.value %}btn--primary{% endif %}">{{ t.value.replace('_',' ').title() }}</a>
+    {% endfor %}
+  </div>
+
+  {% if pagination and pagination.items %}
+    {% for opp in pagination.items %}
+    <a href="{{ url_for('opportunities.detail', unit_id=unit_id, opp_id=opp.id) }}"
+       class="card" style="display:block;padding:var(--space-5);margin-bottom:var(--space-4);text-decoration:none;color:inherit;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+        <div>
+          <h2 style="font-size:var(--text-base);font-weight:700;margin-bottom:var(--space-1);color:var(--color-text);">{{ opp.title }}</h2>
+          <p style="font-size:var(--text-xs);color:var(--color-text-muted);">
+            {{ opp.opp_type.value.replace('_',' ').title() }}
+            {% if opp.deadline %} · Deadline: {{ opp.deadline.strftime('%d %b %Y') }}{% endif %}
+          </p>
+        </div>
+        <span style="font-size:var(--text-xs);padding:2px 8px;border-radius:9999px;background:var(--color-surface);border:1px solid var(--color-border);">{{ opp.status.value }}</span>
+      </div>
+      <p style="color:var(--color-text-muted);font-size:var(--text-sm);margin-top:var(--space-2);">{{ opp.description[:150] }}{% if opp.description|length > 150 %}…{% endif %}</p>
+    </a>
+    {% endfor %}
+    {% if pagination.has_prev or pagination.has_next %}
+    <div style="display:flex;gap:var(--space-3);justify-content:center;margin-top:var(--space-6);">
+      {% if pagination.has_prev %}<a href="{{ url_for('opportunities.list_opportunities', unit_id=unit_id, page=pagination.prev_num) }}" class="btn btn--ghost btn--sm">← Prev</a>{% endif %}
+      {% if pagination.has_next %}<a href="{{ url_for('opportunities.list_opportunities', unit_id=unit_id, page=pagination.next_num) }}" class="btn btn--ghost btn--sm">Next →</a>{% endif %}
+    </div>
+    {% endif %}
+  {% else %}
+    <div class="card" style="padding:var(--space-8);text-align:center;color:var(--color-text-muted);">No opportunities found.</div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,83 @@
+{% extends "app_base.html" %}
+{% block title %}Faculty Registry — {{ unit.name }}{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width:1100px;margin:0 auto;padding:var(--space-8) var(--space-6);">
+
+  <header style="margin-bottom:var(--space-6);">
+    <a href="{{ url_for('principal.dashboard', unit_id=unit.id) }}" style="color:var(--color-muted);font-size:var(--text-sm);">← Dashboard</a>
+    <h1 style="font-size:var(--text-3xl);font-weight:700;margin:var(--space-2) 0 0;">Faculty Registry</h1>
+    <p style="color:var(--color-muted);">{{ unit.name }} &nbsp;·&nbsp; {{ total }} records</p>
+  </header>
+
+  <!-- Search + export -->
+  <div class="card" style="margin-bottom:var(--space-6);padding:var(--space-5);">
+    <form method="get" style="display:flex;gap:var(--space-3);flex-wrap:wrap;align-items:flex-end;">
+      <div>
+        <label style="display:block;font-size:var(--text-sm);margin-bottom:4px;">Search</label>
+        <input name="q" value="{{ q }}" placeholder="Name, Emp ID or email" class="input" style="width:220px;">
+      </div>
+      <div>
+        <label style="display:block;font-size:var(--text-sm);margin-bottom:4px;">Department</label>
+        <select name="dept" class="input">
+          <option value="">All departments</option>
+          {% for d in departments %}
+          <option value="{{ d.id }}" {% if d.id == dept_filter %}selected{% endif %}>{{ d.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="btn btn--primary btn--sm">Filter</button>
+      {% if q or dept_filter %}<a href="{{ url_for('principal.registry_faculty', unit_id=unit.id) }}" class="btn btn--ghost btn--sm">Clear</a>{% endif %}
+      <a href="{{ url_for('principal.export_faculty', unit_id=unit.id) }}" class="btn btn--ghost btn--sm" style="margin-left:auto;">Export CSV</a>
+    </form>
+  </div>
+
+  {% if faculty %}
+  <div class="card" style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;">
+      <thead>
+        <tr style="border-bottom:1px solid var(--color-border);">
+          <th style="text-align:left;padding:var(--space-2) var(--space-3);color:var(--color-muted);font-weight:500;">Employee ID</th>
+          <th style="text-align:left;padding:var(--space-2) var(--space-3);color:var(--color-muted);font-weight:500;">Name</th>
+          <th style="text-align:left;padding:var(--space-2) var(--space-3);color:var(--color-muted);font-weight:500;">Email</th>
+          <th style="text-align:left;padding:var(--space-2) var(--space-3);color:var(--color-muted);font-weight:500;">Department</th>
+          <th style="text-align:left;padding:var(--space-2) var(--space-3);color:var(--color-muted);font-weight:500;">Designation</th>
+          <th style="text-align:left;padding:var(--space-2) var(--space-3);color:var(--color-muted);font-weight:500;">Status</th>
+          <th style="text-align:left;padding:var(--space-2) var(--space-3);color:var(--color-muted);font-weight:500;">Account</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for f in faculty %}
+        <tr style="border-bottom:1px solid var(--color-border-subtle);">
+          <td style="padding:var(--space-3);font-family:monospace;">{{ f.employee_id }}</td>
+          <td style="padding:var(--space-3);">{{ f.name }}</td>
+          <td style="padding:var(--space-3);color:var(--color-muted);font-size:var(--text-sm);">{{ f.registered_email }}</td>
+          <td style="padding:var(--space-3);color:var(--color-muted);">{{ f.department.name if f.department else '—' }}</td>
+          <td style="padding:var(--space-3);color:var(--color-muted);">{{ f.designation or '—' }}</td>
+          <td style="padding:var(--space-3);">
+            <span style="padding:2px 8px;border-radius:4px;font-size:var(--text-xs);background:{% if f.employment_status.value == 'ACTIVE' %}rgba(16,185,129,.15){% else %}rgba(239,68,68,.15){% endif %};">
+              {{ f.employment_status.value }}
+            </span>
+          </td>
+          <td style="padding:var(--space-3);color:var(--color-muted);font-size:var(--text-sm);">{{ 'Linked' if f.linked_user_id else 'Unlinked' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if pages > 1 %}
+  <div style="display:flex;gap:var(--space-2);justify-content:center;margin-top:var(--space-6);">
+    {% for p in range(1, pages+1) %}
+    <a href="{{ url_for('principal.registry_faculty', unit_id=unit.id, page=p, q=q, dept=dept_filter) }}"
+       class="btn btn--sm {% if p == page %}btn--primary{% else %}btn--ghost{% endif %}">{{ p }}</a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% else %}
+  <div class="card" style="padding:var(--space-8);text-align:center;color:var(--color-muted);">No faculty found.</div>
+  {% endif %}
+
+</div>
+{% endblock %}

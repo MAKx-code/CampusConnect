@@ -1,0 +1,61 @@
+{% extends "app_base.html" %}
+{% block title %}Create Team — CampusConnect{% endblock %}
+{% block content %}
+<div style="max-width:600px;margin:var(--space-8) auto;padding:0 var(--space-4);">
+
+  <a href="{{ url_for('teams.dashboard', unit_id=unit_id) }}" style="font-size:var(--text-sm);color:var(--color-text-muted);text-decoration:none;display:block;margin-bottom:var(--space-4);">← Back to Team Rooms</a>
+  <h1 style="font-size:var(--text-2xl);font-weight:700;margin-bottom:var(--space-6);">Create a Team Room</h1>
+
+  <form method="post" style="display:flex;flex-direction:column;gap:var(--space-5);">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div>
+      <label style="display:block;font-size:var(--text-sm);font-weight:600;margin-bottom:var(--space-1);">Team Name <span style="color:var(--color-accent);">*</span></label>
+      <input type="text" name="name" required maxlength="120" placeholder="e.g. HackSquad 2026"
+             style="width:100%;padding:var(--space-2) var(--space-3);background:var(--color-surface-elevated);border:1px solid var(--color-border);border-radius:var(--radius-md);color:var(--color-text);box-sizing:border-box;" />
+    </div>
+
+    <div>
+      <label style="display:block;font-size:var(--text-sm);font-weight:600;margin-bottom:var(--space-1);">Description</label>
+      <textarea name="description" rows="3" maxlength="1000" placeholder="What is this team about?"
+                style="width:100%;padding:var(--space-2) var(--space-3);background:var(--color-surface-elevated);border:1px solid var(--color-border);border-radius:var(--radius-md);color:var(--color-text);resize:vertical;box-sizing:border-box;"></textarea>
+    </div>
+
+    <div>
+      <label style="display:block;font-size:var(--text-sm);font-weight:600;margin-bottom:var(--space-1);">Category <span style="color:var(--color-accent);">*</span></label>
+      <select name="category" style="width:100%;padding:var(--space-2) var(--space-3);background:var(--color-surface-elevated);border:1px solid var(--color-border);border-radius:var(--radius-md);color:var(--color-text);box-sizing:border-box;">
+        {% for cat in categories %}
+        <option value="{{ cat.value }}">{{ cat.value }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div>
+      <label style="display:block;font-size:var(--text-sm);font-weight:600;margin-bottom:var(--space-1);">Skills Required</label>
+      <input type="text" name="skills_required" maxlength="500" placeholder="e.g. Python, Machine Learning, UI Design"
+             style="width:100%;padding:var(--space-2) var(--space-3);background:var(--color-surface-elevated);border:1px solid var(--color-border);border-radius:var(--radius-md);color:var(--color-text);box-sizing:border-box;" />
+      <p style="font-size:var(--text-xs);color:var(--color-text-muted);margin-top:var(--space-1);">Comma-separated list of skills useful for discovery.</p>
+    </div>
+
+    <div>
+      <label style="display:block;font-size:var(--text-sm);font-weight:600;margin-bottom:var(--space-1);">Maximum Members <span style="color:var(--color-accent);">*</span></label>
+      <input type="number" name="max_members" value="10" min="2" max="50" required
+             style="width:120px;padding:var(--space-2) var(--space-3);background:var(--color-surface-elevated);border:1px solid var(--color-border);border-radius:var(--radius-md);color:var(--color-text);" />
+    </div>
+
+    <div>
+      <label style="display:block;font-size:var(--text-sm);font-weight:600;margin-bottom:var(--space-1);">
+        Recruitment Deadline <span style="color:var(--color-text-muted);font-weight:400;">(optional)</span>
+      </label>
+      <input type="datetime-local" name="recruitment_deadline"
+             style="padding:var(--space-2) var(--space-3);background:var(--color-surface-elevated);border:1px solid var(--color-border);border-radius:var(--radius-md);color:var(--color-text);" />
+      <p style="font-size:var(--text-xs);color:var(--color-text-muted);margin-top:var(--space-1);">Leave blank for no deadline.</p>
+    </div>
+
+    <div>
+      <button type="submit" class="btn btn--primary">Create Team</button>
+      <a href="{{ url_for('teams.dashboard', unit_id=unit_id) }}" class="btn btn--ghost" style="margin-left:var(--space-3);">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Welcome — CampusConnect{% endblock %}
+
+{% block content %}
+<section style="min-height:80vh;display:flex;align-items:center;justify-content:center;padding:var(--space-8) var(--space-4);">
+  <div style="width:100%;max-width:520px;text-align:center;">
+    <div style="font-size:3rem;margin-bottom:var(--space-5);">🎉</div>
+    <h1 style="font-size:clamp(1.4rem,4vw,1.8rem);font-weight:800;color:var(--color-text);margin-bottom:var(--space-3);">Welcome to CampusConnect</h1>
+    <p style="color:var(--color-text-muted);font-size:var(--text-sm);max-width:380px;margin:0 auto var(--space-6);">
+      Your email has been verified. Complete your profile to start connecting with your campus community.
+    </p>
+    <p style="color:var(--color-text-muted);font-size:var(--text-xs);">
+      Profile onboarding will be available in the next update (Milestone 5).
+    </p>
+    <div style="margin-top:var(--space-6);">
+      <form method="post" action="{{ url_for('auth.logout') }}" style="display:inline;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn--ghost btn--sm">Sign out</button>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}

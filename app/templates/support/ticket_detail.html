@@ -1,0 +1,77 @@
+{% extends "app_base.html" %}
+{% block title %}Ticket #{{ ticket.id[:8] }}{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width:860px;margin:0 auto;padding:var(--space-8) var(--space-6);">
+
+  <header style="margin-bottom:var(--space-6);">
+    {% if is_staff %}
+    <a href="{{ url_for('support.queue') }}" style="color:var(--color-muted);font-size:var(--text-sm);">← Support Queue</a>
+    {% else %}
+    <a href="{{ url_for('support.my_tickets') }}" style="color:var(--color-muted);font-size:var(--text-sm);">← My Tickets</a>
+    {% endif %}
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-top:var(--space-2);">
+      <h1 style="font-size:var(--text-2xl);font-weight:700;margin:0;">{{ ticket.subject }}</h1>
+      <span style="padding:4px 12px;border-radius:4px;font-size:var(--text-sm);font-weight:500;
+        background:{% if ticket.status.value == 'OPEN' %}rgba(59,130,246,.15){% elif ticket.status.value == 'IN_PROGRESS' %}rgba(245,158,11,.15){% elif ticket.status.value == 'RESOLVED' %}rgba(16,185,129,.15){% else %}rgba(100,116,139,.15){% endif %};">
+        {{ ticket.status.value }}
+      </span>
+    </div>
+    <p style="color:var(--color-muted);margin-top:var(--space-1);">{{ ticket.category.value }} · {{ ticket.created_at.strftime('%d %b %Y %H:%M') }} · #{{ ticket.id[:8] }}</p>
+  </header>
+
+  <!-- Original description -->
+  <div class="card" style="padding:var(--space-6);margin-bottom:var(--space-4);">
+    <div style="color:var(--color-muted);font-size:var(--text-xs);margin-bottom:var(--space-3);">
+      SUBMITTED BY {{ ticket.email }}
+    </div>
+    <div style="white-space:pre-wrap;">{{ ticket.description }}</div>
+  </div>
+
+  <!-- Replies -->
+  {% for reply in ticket.replies %}
+  <div class="card" style="padding:var(--space-5);margin-bottom:var(--space-3);
+    {% if reply.is_staff %}border-left:3px solid var(--color-emerald-500);{% else %}border-left:3px solid var(--color-border);{% endif %}">
+    <div style="display:flex;justify-content:space-between;margin-bottom:var(--space-2);">
+      <span style="font-weight:600;font-size:var(--text-sm);">{% if reply.is_staff %}Support Team{% else %}{{ ticket.email }}{% endif %}</span>
+      <span style="color:var(--color-muted);font-size:var(--text-xs);">{{ reply.created_at.strftime('%d %b %Y %H:%M') }}</span>
+    </div>
+    <div style="white-space:pre-wrap;">{{ reply.body }}</div>
+  </div>
+  {% endfor %}
+
+  <!-- Staff controls -->
+  {% if is_staff %}
+  <div class="card" style="padding:var(--space-6);margin-bottom:var(--space-4);">
+    <h3 style="font-size:var(--text-base);font-weight:600;margin-bottom:var(--space-4);">Staff Actions</h3>
+    <div style="display:flex;gap:var(--space-6);flex-wrap:wrap;">
+      <!-- Update status -->
+      <form method="post" action="{{ url_for('support.update_status', ticket_id=ticket.id) }}" style="display:flex;gap:var(--space-2);align-items:center;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <select name="status" class="input" style="width:auto;">
+          {% for s in statuses %}
+          <option value="{{ s }}" {% if ticket.status.value == s %}selected{% endif %}>{{ s }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="btn btn--ghost btn--sm">Update Status</button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Reply form -->
+  {% if ticket.status.value not in ('RESOLVED', 'CLOSED') %}
+  <div class="card" style="padding:var(--space-6);">
+    <h3 style="font-size:var(--text-base);font-weight:600;margin-bottom:var(--space-4);">
+      {% if is_staff %}Staff Reply{% else %}Add Reply{% endif %}
+    </h3>
+    <form method="post" action="{% if is_staff %}{{ url_for('support.staff_reply', ticket_id=ticket.id) }}{% else %}{{ url_for('support.my_ticket_reply', ticket_id=ticket.id) }}{% endif %}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <textarea name="body" class="input" rows="5" required placeholder="Type your reply..."></textarea>
+      <button type="submit" class="btn btn--primary" style="margin-top:var(--space-3);">Send Reply</button>
+    </form>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

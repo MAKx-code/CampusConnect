@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}My Campus Profiles — CampusConnect{% endblock %}
+{% block content %}
+<div style="max-width:640px;margin:var(--space-8) auto;padding:0 var(--space-4);">
+  <h1 style="font-size:var(--text-2xl);font-weight:700;margin-bottom:var(--space-2);">Your Campus Profiles</h1>
+  <p style="color:var(--color-text-muted);margin-bottom:var(--space-6);">
+    You have faculty profiles across the following campuses.
+  </p>
+
+  {% if not units %}
+  <div class="card" style="padding:var(--space-6);text-align:center;">
+    <p style="color:var(--color-text-muted);">No faculty unit memberships found. Contact support if this is unexpected.</p>
+  </div>
+  {% endif %}
+
+  {% for u in units %}
+  <div class="card" style="padding:var(--space-5);margin-bottom:var(--space-4);display:flex;align-items:center;justify-content:space-between;gap:var(--space-4);">
+    <div>
+      <div style="font-weight:600;margin-bottom:var(--space-1);">{{ u.unit_name }}</div>
+      {% if u.profile_complete %}
+      <span style="font-size:var(--text-xs);color:var(--color-success);">● Complete</span>
+      {% else %}
+      <span style="font-size:var(--text-xs);color:var(--color-muted);">○ Incomplete</span>
+      {% endif %}
+    </div>
+    <div style="display:flex;gap:var(--space-2);flex-shrink:0;">
+      {% if u.profile_complete %}
+      <a href="{{ url_for('profile.view_profile', unit_id=u.unit_id, user_uuid=current_user.id) }}"
+         class="btn btn--ghost btn--sm">View</a>
+      <a href="{{ url_for('profile.edit_profile', unit_id=u.unit_id, user_uuid=current_user.id) }}"
+         class="btn btn--ghost btn--sm">Edit</a>
+      {% else %}
+      <a href="{{ url_for('auth.onboarding_faculty', unit_id=u.unit_id) }}"
+         class="btn btn--primary btn--sm">Complete Profile</a>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+
+  <div style="margin-top:var(--space-6);">
+    <a href="{{ url_for('auth.dashboard_redirect') }}" class="btn btn--ghost btn--sm">← Back to Dashboard</a>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,83 @@
+{% extends "app_base.html" %}
+{% block title %}Permission Delegation{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width:1000px;margin:0 auto;padding:var(--space-8) var(--space-6);">
+
+  <div style="display:flex;align-items:center;gap:var(--space-4);margin-bottom:var(--space-6);">
+    <a href="{{ url_for('principal.dashboard', unit_id=unit.id) }}" style="color:var(--color-muted);">← Dashboard</a>
+    <h1 style="font-size:var(--text-2xl);font-weight:700;margin:0;">HOD Permission Delegation</h1>
+  </div>
+
+  <div class="card" style="margin-bottom:var(--space-6);padding:var(--space-5);">
+    <h3 style="font-size:var(--text-base);font-weight:600;margin-bottom:var(--space-2);">Delegatable permissions</h3>
+    <p style="color:var(--color-muted);margin:0;">Only the following permissions may be delegated to HOD appointments:</p>
+    <ul style="margin:var(--space-3) 0 0;padding-left:var(--space-5);color:var(--color-muted);">
+      {% for code in delegation_allowlist %}
+      <li><code style="font-size:var(--text-sm);">{{ code }}</code></li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  {% if not hod_appointments %}
+  <div class="card" style="text-align:center;padding:var(--space-10);">
+    <p style="color:var(--color-muted);">No active HOD appointments to manage.</p>
+  </div>
+  {% else %}
+  {% for appt in hod_appointments %}
+  <div class="card" style="margin-bottom:var(--space-5);padding:var(--space-6);">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:var(--space-3);margin-bottom:var(--space-4);">
+      <div>
+        <div style="font-weight:600;font-size:var(--text-lg);">{{ appt.user.display_name or appt.user.email }}</div>
+        <div style="color:var(--color-muted);font-size:var(--text-sm);">
+          {{ appt.department.name if appt.department else 'No department' }} — HOD
+        </div>
+      </div>
+    </div>
+
+    <!-- Active grants -->
+    {% set appt_grants = grants_by_appt.get(appt.id, []) %}
+    {% if appt_grants %}
+    <div style="margin-bottom:var(--space-4);">
+      <h4 style="font-size:var(--text-sm);color:var(--color-muted);margin-bottom:var(--space-2);">Active delegated permissions</h4>
+      <div style="display:flex;flex-wrap:wrap;gap:var(--space-2);">
+        {% for grant in appt_grants %}
+        <div style="display:flex;align-items:center;gap:var(--space-2);background:var(--color-surface-2);border-radius:var(--radius-md);padding:var(--space-1) var(--space-3);">
+          <code style="font-size:var(--text-xs);">{{ grant.permission.code }}</code>
+          <form method="post" action="{{ url_for('principal.revoke_permission', unit_id=unit.id, appt_id=appt.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <input type="hidden" name="permission_code" value="{{ grant.permission.code }}" />
+            <button type="submit" style="background:none;border:none;color:var(--color-danger);cursor:pointer;font-size:var(--text-xs);"
+                    title="Revoke">✕</button>
+          </form>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% else %}
+    <p style="color:var(--color-muted);font-size:var(--text-sm);margin-bottom:var(--space-4);">No delegated permissions.</p>
+    {% endif %}
+
+    <!-- Grant form -->
+    {% set granted_codes = appt_grants | map(attribute='permission') | map(attribute='code') | list %}
+    {% set available = delegation_allowlist | reject('in', granted_codes) | list %}
+    {% if available %}
+    <form method="post" action="{{ url_for('principal.grant_permission', unit_id=unit.id, appt_id=appt.id) }}"
+          style="display:flex;gap:var(--space-3);align-items:center;flex-wrap:wrap;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <select name="permission_code" class="input" style="min-width:220px;">
+        {% for code in available %}
+        <option value="{{ code }}">{{ code }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn--primary btn--sm">Grant Permission</button>
+    </form>
+    {% else %}
+    <p style="color:var(--color-muted);font-size:var(--text-sm);">All delegatable permissions already granted.</p>
+    {% endif %}
+  </div>
+  {% endfor %}
+  {% endif %}
+
+</div>
+{% endblock %}

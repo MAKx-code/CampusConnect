@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Enter Verification Code — CampusConnect{% endblock %}
+
+{% block content %}
+<section style="min-height:80vh;display:flex;align-items:center;justify-content:center;padding:var(--space-8) var(--space-4);">
+  <div style="width:100%;max-width:420px;">
+    <div style="text-align:center;margin-bottom:var(--space-8);">
+      <h1 style="font-size:clamp(1.5rem,4vw,2rem);font-weight:800;color:var(--color-text);margin-bottom:var(--space-2);">Check your email</h1>
+      <p style="color:var(--color-text-muted);font-size:var(--text-sm);">
+        We sent a 6-digit verification code to<br>
+        <strong style="color:var(--color-text);">{{ email }}</strong>
+      </p>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in messages %}
+      <div style="background:rgba({% if cat == 'danger' %}239,68,68,.08{% else %}16,185,129,.08{% endif %});border:1px solid rgba({% if cat == 'danger' %}239,68,68{% else %}16,185,129{% endif %},.3);border-radius:var(--radius-sm);padding:var(--space-3) var(--space-4);margin-bottom:var(--space-5);font-size:var(--text-sm);">{{ msg }}</div>
+      {% endfor %}
+    {% endwith %}
+
+    <div class="card" style="padding:var(--space-8);">
+      <form method="post" action="{{ url_for('auth.verify_otp') }}" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-group">
+          <label class="form-label" style="text-align:center;display:block;">Verification Code</label>
+          <input type="text" name="otp_code" class="form-control"
+                 placeholder="123456"
+                 inputmode="numeric" pattern="[0-9]{6}" maxlength="6"
+                 autocomplete="one-time-code" autofocus
+                 style="text-align:center;font-size:1.5rem;letter-spacing:.4em;font-weight:700;">
+        </div>
+        <p style="font-size:var(--text-xs);color:var(--color-text-muted);text-align:center;margin-bottom:var(--space-5);">
+          This code expires in 5 minutes. Do not share it with anyone.
+        </p>
+        <button type="submit" class="btn btn--primary" style="width:100%;">Verify</button>
+      </form>
+
+      <div style="margin-top:var(--space-5);text-align:center;">
+        <form method="post" action="{{ url_for('auth.resend_otp') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn--ghost btn--sm">Resend code</button>
+        </form>
+      </div>
+    </div>
+
+    <p style="text-align:center;margin-top:var(--space-4);font-size:var(--text-xs);color:var(--color-text-muted);">
+      Wrong email? <a href="{{ url_for('auth.register') }}" style="color:var(--color-accent);text-decoration:none;">Start over</a>
+    </p>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,76 @@
+{% extends "app_base.html" %}
+{% block title %}Mentorship — CampusConnect{% endblock %}
+{% block page_title %}Mentorship{% endblock %}
+{% block content %}
+<div style="max-width:760px;margin:var(--space-8) auto;padding:0 var(--space-4);">
+  <h1 style="font-size:var(--text-2xl);font-weight:700;margin-bottom:var(--space-6);">Mentorship</h1>
+
+  {% if is_faculty %}
+  {# Faculty view: incoming requests #}
+  <section style="margin-bottom:var(--space-8);">
+    <h2 style="font-size:var(--text-lg);font-weight:600;margin-bottom:var(--space-4);">
+      Incoming Requests <span style="font-size:var(--text-sm);color:var(--color-text-muted);">({{ incoming_requests|length }})</span>
+    </h2>
+    {% for item in incoming_requests %}
+    <div class="card" style="padding:var(--space-5);margin-bottom:var(--space-3);">
+      <strong>{{ item.student_name }}</strong>
+      {% if item.req.message %}<p style="font-size:var(--text-sm);color:var(--color-text-muted);margin-top:var(--space-1);">{{ item.req.message }}</p>{% endif %}
+      <div style="display:flex;gap:var(--space-3);margin-top:var(--space-3);">
+        <form method="post" action="{{ url_for('mentorship.accept', unit_id=unit_id, req_id=item.req.id) }}" style="display:inline;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn--primary btn--sm">Accept</button>
+        </form>
+        <form method="post" action="{{ url_for('mentorship.reject', unit_id=unit_id, req_id=item.req.id) }}" style="display:inline;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn--ghost btn--sm">Decline</button>
+        </form>
+      </div>
+    </div>
+    {% else %}
+    <p style="color:var(--color-text-muted);">No pending mentorship requests.</p>
+    {% endfor %}
+  </section>
+
+  <section>
+    <h2 style="font-size:var(--text-lg);font-weight:600;margin-bottom:var(--space-4);">Active Mentorships</h2>
+    {% for item in accepted_mentorships %}
+    <div class="card" style="padding:var(--space-4);margin-bottom:var(--space-3);display:flex;justify-content:space-between;align-items:center;">
+      <strong>{{ item.student_name }}</strong>
+      <span style="font-size:var(--text-xs);color:var(--color-accent);">Active</span>
+    </div>
+    {% else %}
+    <p style="color:var(--color-text-muted);">No active mentorships.</p>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  {% if is_student %}
+  {# Student view: my requests #}
+  <section style="margin-bottom:var(--space-8);">
+    <h2 style="font-size:var(--text-lg);font-weight:600;margin-bottom:var(--space-4);">My Mentorship Requests</h2>
+    {% for item in student_requests %}
+    <div class="card" style="padding:var(--space-4);margin-bottom:var(--space-3);display:flex;justify-content:space-between;align-items:center;">
+      <div>
+        <strong>{{ item.faculty_name }}</strong>
+        <span style="font-size:var(--text-xs);margin-left:var(--space-2);padding:2px 8px;border-radius:9999px;background:var(--color-surface);border:1px solid var(--color-border);">{{ item.req.status.value }}</span>
+      </div>
+      {% if item.req.status.value in ('PENDING', 'ACCEPTED') %}
+      <form method="post" action="{{ url_for('mentorship.withdraw', unit_id=unit_id, req_id=item.req.id) }}" style="display:inline;" onsubmit="return confirm('Withdraw this request?');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn--ghost btn--sm">Withdraw</button>
+      </form>
+      {% endif %}
+    </div>
+    {% else %}
+    <p style="color:var(--color-text-muted);">You haven't sent any mentorship requests yet.</p>
+    {% endfor %}
+  </section>
+
+  <div class="card" style="padding:var(--space-5);">
+    <p style="font-size:var(--text-sm);color:var(--color-text-muted);">
+      To send a mentorship request, visit a faculty member's profile.
+    </p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "app_base.html" %}
+{% block title %}All Reports — CampusConnect{% endblock %}
+{% block content %}
+<div style="max-width:900px;margin:var(--space-8) auto;padding:0 var(--space-4);">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--space-6);">
+    <h1 style="font-size:var(--text-2xl);font-weight:700;">All Reports</h1>
+    <a href="{{ url_for('moderation.queue', unit_id=unit_id) }}" class="btn btn--ghost btn--sm">← Pending Queue</a>
+  </div>
+  {% if pagination and pagination.items %}
+    {% for report in pagination.items %}
+    <div class="card" style="padding:var(--space-4);margin-bottom:var(--space-3);">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <span style="font-size:var(--text-xs);font-weight:600;padding:2px 8px;border-radius:9999px;background:var(--color-surface);border:1px solid var(--color-border);">{{ report.target_type.value }}</span>
+          <span style="font-size:var(--text-xs);margin-left:var(--space-2);padding:2px 8px;border-radius:9999px;background:var(--color-surface);border:1px solid var(--color-border);">{{ report.status.value }}</span>
+          <span style="font-size:var(--text-xs);margin-left:var(--space-2);color:var(--color-text-muted);">{{ report.created_at.strftime('%d %b %Y') }}</span>
+        </div>
+        {% if report.status.value == 'PENDING' %}
+        <a href="{{ url_for('moderation.report_detail', unit_id=unit_id, report_id=report.id) }}" class="btn btn--ghost btn--sm">Review</a>
+        {% endif %}
+      </div>
+      <p style="font-size:var(--text-sm);margin-top:var(--space-1);"><strong>{{ report.reason }}</strong>{% if report.details %} — {{ report.details[:100] }}{% endif %}</p>
+    </div>
+    {% endfor %}
+  {% else %}
+    <div class="card" style="padding:var(--space-8);text-align:center;color:var(--color-text-muted);">No reports found.</div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{#
+  wizard_base.html — shared wizard chrome
+  Blocks provided:
+    wizard_title  — h1 text
+    step_<id>     — content panel for each step (use step_id as suffix)
+  Context variables:
+    progress, steps, seen, current_step, role_name
+#}
+{% block content %}
+<div style="max-width:640px;margin:var(--space-10) auto;padding:0 var(--space-4);">
+
+  {# Progress bar #}
+  {% set total = steps | length %}
+  {% set done  = seen | length %}
+  <div style="margin-bottom:var(--space-6);">
+    <div style="display:flex;justify-content:space-between;font-size:var(--text-xs);color:var(--color-text-muted);margin-bottom:var(--space-2);">
+      <span>Step {{ [done + 1, total] | min }} of {{ total }}</span>
+      <span>{{ role_name | replace('_',' ') | title }} onboarding</span>
+    </div>
+    <div style="height:6px;background:var(--color-border);border-radius:var(--radius-full);overflow:hidden;">
+      <div style="height:100%;width:{{ [(done / total * 100) | int, 100] | min }}%;background:var(--color-primary);transition:width .3s ease;"></div>
+    </div>
+  </div>
+
+  {# Skip controls #}
+  {% if not progress.wizard_complete %}
+  <div style="text-align:right;margin-bottom:var(--space-4);">
+    <form method="post" action="{{ url_for('onboarding.skip', role_name=role_name) }}" style="display:inline;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn--ghost btn--sm">Skip all</button>
+    </form>
+  </div>
+  {% endif %}
+
+  {# Step panels #}
+  {% for step in steps %}
+    {% set is_current = (step == current_step and not progress.wizard_complete) %}
+    <div id="step-{{ step }}"
+         style="{% if not is_current %}display:none;{% endif %}">
+      {% block step_content scoped %}
+        {{ self['step_' ~ step]() if 'step_' ~ step in self }}
+      {% endblock %}
+    </div>
+  {% endfor %}
+
+  {# Completion panel #}
+  {% if progress.wizard_complete %}
+  <div class="card" style="padding:var(--space-8);text-align:center;">
+    <div style="font-size:3rem;margin-bottom:var(--space-4);">🎉</div>
+    <h2 style="font-size:var(--text-xl);font-weight:700;margin-bottom:var(--space-3);">You're all set!</h2>
+    <p style="color:var(--color-text-muted);margin-bottom:var(--space-6);">
+      Onboarding complete. You can replay this wizard anytime from the Help Centre.
+    </p>
+    <a href="{{ url_for('auth.dashboard_redirect') }}" class="btn btn--primary">Go to dashboard</a>
+    &nbsp;
+    <a href="{{ url_for('onboarding.help') }}" class="btn btn--ghost">Help Centre</a>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+/* Step navigation — advance to next step after marking current as seen */
+(function () {
+  'use strict';
+  var steps = {{ steps | tojson }};
+  var seen  = {{ seen | list | tojson }};
+
+  function showStep(id) {
+    steps.forEach(function (s) {
+      var el = document.getElementById('step-' + s);
+      if (el) el.style.display = (s === id) ? '' : 'none';
+    });
+  }
+
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-next-step]');
+    if (!btn) return;
+    var stepId = btn.getAttribute('data-current-step');
+    var nextId = btn.getAttribute('data-next-step');
+
+    /* POST mark_step, then reveal next panel */
+    var form = document.createElement('form');
+    form.method = 'POST';
+    form.action = btn.getAttribute('data-mark-url');
+    form.style.display = 'none';
+    var csrf = document.createElement('input');
+    csrf.type = 'hidden'; csrf.name = 'csrf_token';
+    csrf.value = document.querySelector('meta[name="csrf-token"]') ?
+                 document.querySelector('meta[name="csrf-token"]').content :
+                 (document.querySelector('input[name="csrf_token"]') || {value:''}).value;
+    var sid = document.createElement('input');
+    sid.type = 'hidden'; sid.name = 'step_id'; sid.value = stepId;
+    form.appendChild(csrf); form.appendChild(sid);
+    document.body.appendChild(form);
+
+    if (nextId) {
+      /* Reveal next panel immediately for fluid UX, submit fire-and-forget */
+      showStep(nextId);
+      fetch(form.action, {
+        method: 'POST',
+        body: new FormData(form),
+        credentials: 'same-origin',
+      }).catch(function(){});
+      form.remove();
+    } else {
+      /* Last step — submit normally to trigger complete */
+      form.action = btn.getAttribute('data-complete-url');
+      sid.value = stepId;
+      form.submit();
+    }
+  });
+}());
+</script>
+{% endblock %}

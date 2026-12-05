@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Choose Your Onboarding — CampusConnect{% endblock %}
+{% block content %}
+<div style="max-width:520px;margin:var(--space-12) auto;padding:0 var(--space-4);">
+  <div class="card" style="padding:var(--space-8);text-align:center;">
+    <h1 style="font-size:var(--text-2xl);font-weight:700;margin-bottom:var(--space-3);">Welcome to CampusConnect</h1>
+    <p style="color:var(--color-text-muted);margin-bottom:var(--space-6);">
+      You hold multiple roles. Choose which onboarding wizard to run:
+    </p>
+    <div style="display:flex;flex-direction:column;gap:var(--space-3);">
+      {% for role in roles %}
+      <a href="{{ url_for('onboarding.wizard', role_name=role.value) }}"
+         class="btn btn--primary" style="width:100%;">
+        {{ role.value | replace('_', ' ') | title }}
+      </a>
+      {% endfor %}
+    </div>
+    <p style="margin-top:var(--space-6);">
+      <form method="post" action="{{ url_for('onboarding.defer') }}" style="display:inline;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn--ghost btn--sm"
+                style="color:var(--color-text-muted);font-size:var(--text-sm);background:none;border:none;cursor:pointer;padding:0;">
+          Skip for now
+        </button>
+      </form>
+    </p>
+  </div>
+</div>
+{% endblock %}

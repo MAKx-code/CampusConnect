@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Register at Another Campus — CampusConnect{% endblock %}
+
+{% block content %}
+<section style="min-height:80vh;display:flex;align-items:center;justify-content:center;padding:var(--space-8) var(--space-4);">
+  <div style="width:100%;max-width:520px;">
+    <div style="margin-bottom:var(--space-6);">
+      <a href="{{ url_for('auth.dashboard_redirect') }}" style="font-size:var(--text-sm);color:var(--color-text-muted);text-decoration:none;">← Back to Dashboard</a>
+    </div>
+    <div style="margin-bottom:var(--space-7);">
+      <h1 style="font-size:clamp(1.5rem,4vw,2rem);font-weight:800;color:var(--color-text);margin-bottom:var(--space-2);">Register at an Additional Campus</h1>
+      <p style="color:var(--color-text-muted);font-size:var(--text-sm);">
+        You are currently signed in as <strong>{{ current_user.email }}</strong>.
+        To link your account to an additional campus, enter your employee credentials at that institution.
+      </p>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in messages %}
+      <div style="border-radius:var(--radius-sm);padding:var(--space-3) var(--space-4);margin-bottom:var(--space-5);font-size:var(--text-sm);">{{ msg }}</div>
+      {% endfor %}
+    {% endwith %}
+
+    <div class="card" style="padding:var(--space-8);">
+      <form method="post" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-group">
+          <label class="form-label">New Campus Institution <span style="color:var(--color-danger);">*</span></label>
+          <select name="unit_id" class="form-control" required>
+            <option value="">Select campus…</option>
+            {% for unit in units %}
+            <option value="{{ unit.id }}" {{ 'selected' if form_data.get('unit_id') == unit.id }}>
+              {{ unit.institution.name }}{% if unit.name != unit.institution.name %} — {{ unit.name }}{% endif %}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Employee ID at New Campus <span style="color:var(--color-danger);">*</span></label>
+          <input type="text" name="employee_id" value="{{ form_data.get('employee_id','') }}"
+                 class="form-control" placeholder="e.g. BCE2-FAC-001" required autocomplete="off">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Registered Email at New Campus <span style="color:var(--color-danger);">*</span></label>
+          <input type="email" name="campus_email" value="{{ form_data.get('campus_email','') }}"
+                 class="form-control" placeholder="you@newcampus.edu" required autocomplete="email">
+          <p style="font-size:var(--text-xs);color:var(--color-text-muted);margin-top:var(--space-2);">
+            This may differ from your existing CampusConnect email. The code will be sent to this address.
+          </p>
+        </div>
+        <div style="background:rgba(16,185,129,.06);border:1px solid rgba(16,185,129,.2);border-radius:var(--radius-sm);padding:var(--space-3) var(--space-4);margin-bottom:var(--space-5);font-size:var(--text-xs);color:var(--color-text-muted);">
+          Your existing account will be linked to this campus. A separate Principal approval will be required.
+        </div>
+        <button type="submit" class="btn btn--primary" style="width:100%;">Send Verification Code</button>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,206 @@
+{% extends "app_base.html" %}
+{% block title %}Team Rooms — CampusConnect{% endblock %}
+{% block page_title %}Team Rooms{% endblock %}
+{% block content %}
+<div style="max-width:900px;margin:var(--space-8) auto;padding:0 var(--space-4);">
+  <div data-tip-id="teams-welcome"></div>
+
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--space-6);flex-wrap:wrap;gap:var(--space-3);">
+    <h1 style="font-size:var(--text-2xl);font-weight:700;">Team Rooms</h1>
+    <div style="display:flex;gap:var(--space-3);">
+      <a href="{{ url_for('teams.discover', unit_id=unit_id) }}" class="btn btn--ghost btn--sm">Discover Teams</a>
+      {% if is_student %}
+      <a href="{{ url_for('teams.create_team', unit_id=unit_id) }}" class="btn btn--primary btn--sm">+ Create Team</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <section id="dash-invitations" style="margin-bottom:var(--space-8);{% if not invitations %}display:none;{% endif %}">
+    <h2 style="font-size:var(--text-lg);font-weight:600;margin-bottom:var(--space-4);">
+      Pending Invitations <span style="font-size:var(--text-sm);color:var(--color-accent);">({{ invitations|length }})</span>
+    </h2>
+    <div class="dash-inv-list">
+    {% for item in invitations %}
+    <div class="card" style="margin-bottom:var(--space-3);display:flex;align-items:center;gap:var(--space-4);flex-wrap:wrap;">
+      <div style="flex:1;">
+        <strong>{{ item.team.name if item.team else '—' }}</strong>
+        {% if item.team %}<span style="font-size:var(--text-xs);color:var(--color-text-muted);margin-left:var(--space-2);">{{ item.team.category.value }}</span>{% endif %}
+      </div>
+      {% if item.team %}
+      <form method="post" action="{{ url_for('teams.accept_invitation', unit_id=unit_id, team_id=item.team.id, inv_id=item.inv.id) }}" style="display:inline;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn--primary btn--sm">Accept</button>
+      </form>
+      <form method="post" action="{{ url_for('teams.reject_invitation', unit_id=unit_id, team_id=item.team.id, inv_id=item.inv.id) }}" style="display:inline;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn--ghost btn--sm">Decline</button>
+      </form>
+      {% endif %}
+    </div>
+    {% endfor %}
+    </div>
+  </section>
+
+  <section id="dash-my-teams" style="margin-bottom:var(--space-8);">
+    <h2 style="font-size:var(--text-lg);font-weight:600;margin-bottom:var(--space-4);">My Teams</h2>
+    <div class="dash-teams-list">
+    {% if my_teams %}
+      {% for team in my_teams %}
+      <a href="{{ url_for('teams.team_detail', unit_id=unit_id, team_id=team.id) }}" style="text-decoration:none;">
+        <div class="card" style="margin-bottom:var(--space-3);display:flex;align-items:center;gap:var(--space-4);">
+          <div style="flex:1;">
+            <strong style="color:var(--color-text);">{{ team.name }}</strong>
+            <div style="font-size:var(--text-xs);color:var(--color-text-muted);margin-top:2px;">
+              {{ team.category.value }} &nbsp;·&nbsp;
+              <span style="color:{% if team.recruitment_status.value == 'OPEN' %}var(--color-accent){% else %}var(--color-text-muted){% endif %};">{{ team.recruitment_status.value }}</span>
+            </div>
+          </div>
+          <span style="font-size:var(--text-sm);color:var(--color-text-muted);">{{ team.members.count() }} member{{ '' if team.members.count() == 1 else 's' }}</span>
+        </div>
+      </a>
+      {% endfor %}
+    {% else %}
+      <p style="color:var(--color-text-muted);">You haven't joined any teams yet.
+        <a href="{{ url_for('teams.discover', unit_id=unit_id) }}">Discover teams</a>
+        {% if is_student %}or <a href="{{ url_for('teams.create_team', unit_id=unit_id) }}">create one</a>{% endif %}.
+      </p>
+    {% endif %}
+    </div>
+  </section>
+
+  {% if my_requests %}
+  <section>
+    <h2 style="font-size:var(--text-lg);font-weight:600;margin-bottom:var(--space-4);">My Join Requests</h2>
+    {% for item in my_requests %}
+    <div class="card" style="margin-bottom:var(--space-3);display:flex;align-items:center;gap:var(--space-4);">
+      <div style="flex:1;">
+        <strong>{{ item.team.name if item.team else '—' }}</strong>
+      </div>
+      <span style="font-size:var(--text-sm);color:var(--color-text-muted);">{{ item.req.status.value }}</span>
+    </div>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+  /*
+   * Teams dashboard live-update — 3 second polling interval.
+   *
+   * On each cycle the server returns the current invitation list and
+   * my-teams member counts.  When the token changes we update ONLY the
+   * relevant DOM sections in-place; the page is never reloaded so forms
+   * and navigation state are undisturbed.
+   *
+   * Sections updated:
+   *   #dash-invitations  — pending invitation cards
+   *   #dash-my-teams     — my-teams list (member counts)
+   *
+   * Pauses automatically while the tab is hidden.
+   */
+
+  var POLL_URL  = {{ url_for('teams.poll_dashboard', unit_id=unit_id) | tojson }};
+  var CSRF      = {{ csrf_token() | tojson }};
+  var POLL_MS   = 3000;
+  var lastToken = null;
+  var timer     = null;
+
+  /* ── Helpers ─────────────────────────────────────────────────────── */
+  function _esc(s) {
+    return String(s)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+      .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function _csrfInput() {
+    return '<input type="hidden" name="csrf_token" value="' + _esc(CSRF) + '">';
+  }
+
+  /* ── Render helpers ──────────────────────────────────────────────── */
+  function _buildInvCard(inv) {
+    return '<div class="card" style="margin-bottom:var(--space-3);display:flex;align-items:center;gap:var(--space-4);flex-wrap:wrap;">'
+      + '<div style="flex:1;"><strong>' + _esc(inv.team_name) + '</strong>'
+      + ' <span style="font-size:var(--text-xs);color:var(--color-text-muted);margin-left:var(--space-2);">' + _esc(inv.category) + '</span></div>'
+      + '<form method="post" action="' + _esc(inv.accept_url) + '" style="display:inline;">'
+      + _csrfInput()
+      + '<button class="btn btn--primary btn--sm">Accept</button></form>'
+      + '<form method="post" action="' + _esc(inv.reject_url) + '" style="display:inline;">'
+      + _csrfInput()
+      + '<button class="btn btn--ghost btn--sm">Decline</button></form>'
+      + '</div>';
+  }
+
+  function _buildTeamCard(t) {
+    var statusColor = t.status === 'OPEN' ? 'var(--color-accent)' : 'var(--color-text-muted)';
+    return '<a href="' + _esc(t.detail_url) + '" style="text-decoration:none;">'
+      + '<div class="card" style="margin-bottom:var(--space-3);display:flex;align-items:center;gap:var(--space-4);">'
+      + '<div style="flex:1;"><strong style="color:var(--color-text);">' + _esc(t.name) + '</strong>'
+      + '<div style="font-size:var(--text-xs);color:var(--color-text-muted);margin-top:2px;">'
+      + _esc(t.category) + ' &nbsp;·&nbsp; <span style="color:' + statusColor + ';">' + _esc(t.status) + '</span>'
+      + '</div></div>'
+      + '<span style="font-size:var(--text-sm);color:var(--color-text-muted);">'
+      + t.member_count + ' member' + (t.member_count === 1 ? '' : 's') + '</span>'
+      + '</div></a>';
+  }
+
+  /* ── Section updaters ────────────────────────────────────────────── */
+  function _updateInvitations(invitations) {
+    var sec = document.getElementById('dash-invitations');
+    if (!sec) return;
+    if (!invitations.length) {
+      sec.style.display = 'none';
+      return;
+    }
+    sec.style.display = '';
+    var heading = sec.querySelector('h2');
+    if (heading) {
+      heading.innerHTML = 'Pending Invitations '
+        + '<span style="font-size:var(--text-sm);color:var(--color-accent);">(' + invitations.length + ')</span>';
+    }
+    var list = sec.querySelector('.dash-inv-list');
+    if (list) {
+      list.innerHTML = invitations.map(_buildInvCard).join('');
+    }
+  }
+
+  function _updateMyTeams(teams) {
+    var sec = document.getElementById('dash-my-teams');
+    if (!sec) return;
+    var list = sec.querySelector('.dash-teams-list');
+    if (!list) return;
+    if (!teams.length) {
+      list.innerHTML = '<p style="color:var(--color-text-muted);">You haven\'t joined any teams yet.</p>';
+      return;
+    }
+    list.innerHTML = teams.map(_buildTeamCard).join('');
+  }
+
+  /* ── Poll cycle ──────────────────────────────────────────────────── */
+  function poll() {
+    fetch(POLL_URL, { credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (!data || !data.token) return;
+        if (lastToken !== null && data.token === lastToken) return; // no change
+        lastToken = data.token;
+        _updateInvitations(data.invitations || []);
+        _updateMyTeams(data.my_teams || []);
+      })
+      .catch(function () {});
+  }
+
+  function start() { if (timer === null) timer = setInterval(poll, POLL_MS); }
+  function stop()  { if (timer !== null) { clearInterval(timer); timer = null; } }
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') { stop(); }
+    else { poll(); start(); }
+  });
+
+  start();
+}());
+</script>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends "admin/dashboard.html" %}
+{% block title %}College Requests — Admin{% endblock %}
+
+{% block content %}
+<div class="admin-layout">
+  {{ admin_nav() }}
+  <main class="admin-main">
+    <div class="admin-header">
+      <h1>College Requests</h1>
+      <p>Public requests to add new institutions to CampusConnect.</p>
+    </div>
+
+    <form method="get" style="display:flex;gap:var(--space-3);margin-bottom:var(--space-6);flex-wrap:wrap;">
+      <select name="status" class="form-control" style="max-width:220px;">
+        <option value="">All statuses</option>
+        {% for s in CollegeRequestStatus %}
+        <option value="{{ s.value }}" {{ 'selected' if status_filter == s.value }}>{{ s.value.replace('_',' ').title() }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn--secondary btn--sm">Filter</button>
+    </form>
+
+    <div class="table-card">
+      <table>
+        <thead><tr><th>Institution</th><th>Requester</th><th>Status</th><th>Submitted</th><th></th></tr></thead>
+        <tbody>
+          {% for req in requests %}
+          <tr>
+            <td>{{ req.institution_name }}</td>
+            <td style="color:var(--color-text-muted)">{{ req.requester_name }}<br><small>{{ req.requester_email }}</small></td>
+            <td><span class="badge-status badge-status--{{ 'active' if req.status.value == 'APPROVED' else 'pending' if req.status.value == 'SUBMITTED' else 'inactive' }}">{{ req.status.value.replace('_',' ').title() }}</span></td>
+            <td style="color:var(--color-text-muted)">{{ req.created_at.strftime('%Y-%m-%d') }}</td>
+            <td><a href="{{ url_for('admin.college_request_detail', uuid=req.id) }}" class="btn btn--ghost btn--sm btn-xs">Review</a></td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" style="color:var(--color-text-muted);text-align:center;">No requests found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </main>
+</div>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Additional Campus Pending Approval — CampusConnect{% endblock %}
+
+{% block content %}
+<section style="min-height:80vh;display:flex;align-items:center;justify-content:center;padding:var(--space-8) var(--space-4);">
+  <div style="width:100%;max-width:520px;text-align:center;">
+    <div style="font-size:3rem;margin-bottom:var(--space-5);">⏳</div>
+    <h1 style="font-size:clamp(1.4rem,4vw,1.8rem);font-weight:800;color:var(--color-text);margin-bottom:var(--space-3);">Campus registration awaiting approval</h1>
+    <p style="color:var(--color-text-muted);font-size:var(--text-sm);line-height:var(--line-height-relaxed);max-width:420px;margin:0 auto var(--space-6);">
+      Your employment at the new campus has been verified. The Principal there will review your registration and notify you by email once approved.
+    </p>
+    <a href="{{ url_for('auth.dashboard_redirect') }}" class="btn btn--primary btn--sm">Return to Dashboard</a>
+    <div style="margin-top:var(--space-4);">
+      <a href="/support" style="font-size:var(--text-sm);color:var(--color-text-muted);text-decoration:none;">Contact support</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Register — CampusConnect{% endblock %}
+
+{% block content %}
+<section style="min-height:80vh;display:flex;align-items:center;justify-content:center;padding:var(--space-8) var(--space-4);">
+  <div style="width:100%;max-width:520px;">
+    <div style="text-align:center;margin-bottom:var(--space-8);">
+      <h1 style="font-size:clamp(1.5rem,4vw,2rem);font-weight:800;color:var(--color-text);margin-bottom:var(--space-2);">Join CampusConnect</h1>
+      <p style="color:var(--color-text-muted);font-size:var(--text-sm);">Select how you are affiliated with your institution.</p>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--space-5);">
+      <a href="{{ url_for('auth.register_student') }}" class="card" style="padding:var(--space-8);text-decoration:none;text-align:center;transition:border-color .2s;">
+        <div style="font-size:2.5rem;margin-bottom:var(--space-4);">🎓</div>
+        <div style="font-size:var(--text-base);font-weight:700;color:var(--color-text);margin-bottom:var(--space-2);">Student</div>
+        <div style="font-size:var(--text-sm);color:var(--color-text-muted);">Register with your USN and institutional email</div>
+      </a>
+      <a href="{{ url_for('auth.register_faculty') }}" class="card" style="padding:var(--space-8);text-decoration:none;text-align:center;transition:border-color .2s;">
+        <div style="font-size:2.5rem;margin-bottom:var(--space-4);">🏫</div>
+        <div style="font-size:var(--text-base);font-weight:700;color:var(--color-text);margin-bottom:var(--space-2);">Faculty / Staff</div>
+        <div style="font-size:var(--text-sm);color:var(--color-text-muted);">Register with your employee ID and institutional email</div>
+      </a>
+    </div>
+    <p style="text-align:center;margin-top:var(--space-6);font-size:var(--text-sm);color:var(--color-text-muted);">
+      Already have an account? <a href="{{ url_for('auth.login') }}" style="color:var(--color-accent);text-decoration:none;font-weight:600;">Sign in</a>
+    </p>
+  </div>
+</section>
+{% endblock %}

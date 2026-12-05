@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block title %}Help Centre — CampusConnect{% endblock %}
+{% from "onboarding/_wizard_chrome.html" import reset_btn %}
+{% block content %}
+<div style="max-width:720px;margin:var(--space-10) auto;padding:0 var(--space-4);">
+  <h1 style="font-size:var(--text-2xl);font-weight:700;margin-bottom:var(--space-2);">Help Centre</h1>
+  <p style="color:var(--color-text-muted);margin-bottom:var(--space-8);">
+    Your onboarding wizards, feature guides and support links — all in one place.
+  </p>
+
+  {# ── Onboarding wizards ─────────────────────────────────────────────────── #}
+  {% if roles %}
+  <h2 style="font-size:var(--text-lg);font-weight:600;margin-bottom:var(--space-4);">Your onboarding wizards</h2>
+  <div style="display:flex;flex-direction:column;gap:var(--space-4);margin-bottom:var(--space-8);">
+    {% for role in roles %}
+    {% set info = progress_map[role.value] %}
+    <div class="card" style="padding:var(--space-5);">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--space-3);">
+        <div>
+          <div style="font-weight:600;margin-bottom:var(--space-1);">{{ role.value | replace('_',' ') | title }}</div>
+          <div style="font-size:var(--text-sm);color:var(--color-text-muted);">
+            {% if info.progress.wizard_complete %}
+              Completed
+              {% if info.progress.completed_at %}
+                on {{ info.progress.completed_at.strftime('%d %b %Y') }}
+              {% endif %}
+              &mdash; {{ info.done }} / {{ info.total }} steps seen
+            {% else %}
+              {{ info.done }} / {{ info.total }} steps seen
+            {% endif %}
+          </div>
+          {# Progress mini-bar #}
+          <div style="width:200px;height:4px;background:var(--color-border);border-radius:var(--radius-full);margin-top:var(--space-2);overflow:hidden;">
+            <div style="height:100%;width:{{ [(info.done / info.total * 100)|int, 100]|min }}%;background:{% if info.progress.wizard_complete %}var(--color-success,#10b981){% else %}var(--color-primary){% endif %};"></div>
+          </div>
+        </div>
+        <div style="display:flex;gap:var(--space-2);">
+          <a href="{{ url_for('onboarding.wizard', role_name=role.value) }}" class="btn btn--primary btn--sm">
+            {% if info.progress.wizard_complete %}Replay{% else %}Continue{% endif %}
+          </a>
+          {{ reset_btn(role.value) }}
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card" style="padding:var(--space-5);margin-bottom:var(--space-8);">
+    <p style="color:var(--color-text-muted);">No onboarding wizards are available for your current role.</p>
+  </div>
+  {% endif %}
+
+  {# ── Feature quick-links ────────────────────────────────────────────────── #}
+  <h2 style="font-size:var(--text-lg);font-weight:600;margin-bottom:var(--space-4);">Feature quick-links</h2>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:var(--space-3);margin-bottom:var(--space-8);">
+    {% set links = [
+      ('Campus Feed',       url_for('public.landing'), 'Share updates with your campus community.'),
+      ('Connections',       '/connect', 'Find and connect with peers.'),
+      ('Team Rooms',        '/teams', 'Collaborate on projects.'),
+      ('Notifications',     url_for('notifications.notification_list'), 'Stay up to date.'),
+      ('Support',           url_for('support.index'), 'Submit a support ticket.'),
+    ] %}
+    {% for name, href, desc in links %}
+    <a href="{{ href }}" class="card" style="padding:var(--space-4);text-decoration:none;display:block;">
+      <div style="font-weight:600;margin-bottom:var(--space-1);">{{ name }}</div>
+      <div style="font-size:var(--text-sm);color:var(--color-text-muted);">{{ desc }}</div>
+    </a>
+    {% endfor %}
+  </div>
+
+  {# ── PWA install note ───────────────────────────────────────────────────── #}
+  <div class="card" style="padding:var(--space-5);margin-bottom:var(--space-6);" id="install-help-card">
+    <h2 style="font-size:var(--text-lg);font-weight:600;margin-bottom:var(--space-2);">Install CampusConnect</h2>
+    <p style="color:var(--color-text-muted);font-size:var(--text-sm);margin-bottom:var(--space-3);">
+      Add CampusConnect to your home screen for faster access and an app-like experience.
+    </p>
+    <div id="install-chrome-help" style="display:none;">
+      <button type="button" id="help-install-btn" class="btn btn--primary btn--sm">Install app</button>
+    </div>
+    <div id="install-ios-help" style="display:none;">
+      <p style="font-size:var(--text-sm);color:var(--color-text-muted);">
+        On iOS Safari: tap <strong>Share</strong> (&#x2b06;) then <strong>Add to Home Screen</strong>.
+      </p>
+    </div>
+    <div id="install-unsupported-help" style="display:none;">
+      <p style="font-size:var(--text-sm);color:var(--color-text-muted);">
+        Your browser does not support home-screen installation. Try Chrome or Safari on a supported device.
+      </p>
+    </div>
+  </div>
+
+  {# ── Contact support ────────────────────────────────────────────────────── #}
+  <div style="text-align:center;margin-top:var(--space-4);">
+    <a href="{{ url_for('support.index') }}" class="btn btn--ghost">Contact support</a>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}{{ super() if super is defined else '' }}
+<script>
+/* Help Centre install card — reuses the global deferred prompt from base.html */
+(function () {
+  'use strict';
+  var chromeHelp      = document.getElementById('install-chrome-help');
+  var iosHelp         = document.getElementById('install-ios-help');
+  var unsupportedHelp = document.getElementById('install-unsupported-help');
+  var helpBtn         = document.getElementById('help-install-btn');
+
+  var isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
+  var isStandalone = window.matchMedia('(display-mode: standalone)').matches
+                     || ('standalone' in window.navigator && window.navigator.standalone);
+
+  if (isStandalone) {
+    /* Already installed — hide the whole card */
+    var card = document.getElementById('install-help-card');
+    if (card) card.style.display = 'none';
+    return;
+  }
+
+  if (isIOS) {
+    if (iosHelp) iosHelp.style.display = '';
+    return;
+  }
+
+  /* Chrome/Android: check for globally deferred prompt */
+  if (window.__ccInstallPrompt) {
+    if (chromeHelp) chromeHelp.style.display = '';
+  } else {
+    window.addEventListener('cc:install-prompt-ready', function () {
+      if (chromeHelp) chromeHelp.style.display = '';
+    });
+    /* If no prompt event fires within 1s, show unsupported message */
+    setTimeout(function () {
+      if (chromeHelp && chromeHelp.style.display === 'none') {
+        if (unsupportedHelp) unsupportedHelp.style.display = '';
+      }
+    }, 1000);
+  }
+
+  if (helpBtn) {
+    helpBtn.addEventListener('click', function () {
+      var prompt = window.__ccInstallPrompt;
+      if (!prompt) return;
+      prompt.prompt();
+      prompt.userChoice.then(function (result) {
+        if (result.outcome === 'accepted') {
+          window.__ccInstallPrompt = null;
+          var card = document.getElementById('install-help-card');
+          if (card) card.style.display = 'none';
+        }
+      });
+    });
+  }
+}());
+</script>
+{% endblock %}

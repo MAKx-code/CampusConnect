@@ -1,0 +1,53 @@
+{% extends "app_base.html" %}
+{% block title %}{{ ann.title }} — CampusConnect{% endblock %}
+{% block content %}
+<div style="max-width:760px;margin:var(--space-8) auto;padding:0 var(--space-4);">
+  <a href="{{ url_for('announcements.list_announcements', unit_id=unit_id) }}" class="btn btn--ghost btn--sm" style="margin-bottom:var(--space-4);">← Announcements</a>
+  <div class="card" style="padding:var(--space-6);">
+    {% if ann.is_pinned %}<span style="font-size:var(--text-xs);color:var(--color-accent);font-weight:600;">📌 PINNED</span>{% endif %}
+    <h1 style="font-size:var(--text-2xl);font-weight:700;margin:var(--space-2) 0 var(--space-1);">{{ ann.title }}</h1>
+    <p style="font-size:var(--text-xs);color:var(--color-text-muted);margin-bottom:var(--space-4);">
+      Published {{ ann.published_at.strftime('%d %b %Y, %H:%M') }}
+      {% if ann.visibility.value == 'DEPARTMENT' %} · Department only{% endif %}
+      {% if ann.expires_at %}
+       · Expires {{ ann.expires_at.strftime('%d %b %Y, %H:%M') }} UTC
+      {% endif %}
+    </p>
+    <div style="white-space:pre-wrap;line-height:1.7;">{{ ann.body }}</div>
+
+    {% if can_edit %}
+    <div style="margin-top:var(--space-6);padding-top:var(--space-4);border-top:1px solid var(--color-border);">
+      <details style="margin-bottom:var(--space-4);">
+        <summary class="btn btn--ghost btn--sm" style="cursor:pointer;">Edit</summary>
+        <form method="post" action="{{ url_for('announcements.edit', unit_id=unit_id, ann_id=ann.id) }}" style="margin-top:var(--space-4);">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label style="font-size:var(--text-sm);font-weight:600;">Title</label>
+          <input name="title" value="{{ ann.title }}" style="width:100%;background:var(--color-bg);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-2);color:var(--color-text);margin-bottom:var(--space-3);">
+          <label style="font-size:var(--text-sm);font-weight:600;">Body</label>
+          <textarea name="body" rows="6" style="width:100%;background:var(--color-bg);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-2);color:var(--color-text);resize:vertical;margin-bottom:var(--space-3);">{{ ann.body }}</textarea>
+          <label style="font-size:var(--text-sm);">
+            <input type="checkbox" name="is_pinned" {% if ann.is_pinned %}checked{% endif %}> Pin this announcement
+          </label>
+          <div style="margin-top:var(--space-3);margin-bottom:var(--space-3);">
+            <label style="font-size:var(--text-sm);font-weight:600;display:block;margin-bottom:var(--space-1);">Expiry date/time (optional)</label>
+            <input type="datetime-local" name="expires_at"
+                   value="{{ ann.expires_at.strftime('%Y-%m-%dT%H:%M') if ann.expires_at else '' }}"
+                   style="background:var(--color-bg);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-2);color:var(--color-text);">
+            <label style="font-size:var(--text-sm);display:block;margin-top:var(--space-2);">
+              <input type="checkbox" name="clear_expiry"> Clear expiry (make permanent)
+            </label>
+          </div>
+          <div style="margin-top:var(--space-3);">
+            <button class="btn btn--primary btn--sm">Save</button>
+          </div>
+        </form>
+      </details>
+      <form method="post" action="{{ url_for('announcements.delete', unit_id=unit_id, ann_id=ann.id) }}" onsubmit="return confirm('Delete this announcement?');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn--ghost btn--sm" style="color:var(--color-danger,#e53e3e);">Delete</button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

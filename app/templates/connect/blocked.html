@@ -1,0 +1,42 @@
+{% extends "app_base.html" %}
+{% block title %}Blocked Accounts — CampusConnect{% endblock %}
+{% block page_title %}Blocked Accounts{% endblock %}
+
+{% block content %}
+<div style="max-width:600px;margin:0 auto;">
+
+  <div style="display:flex;align-items:center;gap:var(--space-3);margin-bottom:var(--space-5);">
+    <a href="{{ url_for('connect.connections_dashboard', unit_id=unit_id) }}"
+       style="font-size:var(--text-sm);color:var(--color-text-muted);text-decoration:none;">← Connections</a>
+    <h1 style="font-size:var(--text-2xl);font-weight:700;margin:0;">Blocked Accounts</h1>
+  </div>
+
+  <p style="font-size:var(--text-sm);color:var(--color-text-muted);margin-bottom:var(--space-5);">
+    Blocked users cannot interact with you. Unblocking does not restore previous connections.
+  </p>
+
+  {% if blocked %}
+  <div class="card" style="padding:0;">
+    {% for item in blocked %}
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:var(--space-4) var(--space-5);
+         border-bottom:1px solid var(--color-border);{% if loop.last %}border-bottom:none;{% endif %}">
+      <div>
+        <div style="font-size:var(--text-sm);font-weight:600;color:var(--color-text);">{{ item.display_name }}</div>
+        <div style="font-size:var(--text-xs);color:var(--color-text-muted);">Blocked {{ item.block.created_at.strftime('%d %b %Y') }}</div>
+      </div>
+      <form method="post" action="{{ url_for('connect.unblock_user', unit_id=unit_id, target_id=item.block.blocked_id) }}"
+            onsubmit="return confirm('Unblock this user? This will not restore any previous connections.');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn--ghost btn--sm" style="font-size:var(--text-xs);">Unblock</button>
+      </form>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div style="text-align:center;padding:var(--space-12) 0;">
+    <p style="color:var(--color-text-muted);font-size:var(--text-sm);">You haven't blocked anyone.</p>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

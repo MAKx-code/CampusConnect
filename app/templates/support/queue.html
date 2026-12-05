@@ -1,0 +1,91 @@
+{% extends "app_base.html" %}
+{% block title %}Support Queue{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width:1100px;margin:0 auto;padding:var(--space-8) var(--space-6);">
+
+  <header style="margin-bottom:var(--space-6);">
+    <h1 style="font-size:var(--text-3xl);font-weight:700;margin:0;">Support Queue</h1>
+    <p style="color:var(--color-muted);">{{ total }} ticket{{ 's' if total != 1 else '' }}</p>
+  </header>
+
+  <!-- Filters -->
+  <div class="card" style="margin-bottom:var(--space-6);padding:var(--space-5);">
+    <form method="get" style="display:flex;gap:var(--space-3);flex-wrap:wrap;align-items:flex-end;">
+      <div>
+        <label style="display:block;font-size:var(--text-sm);margin-bottom:4px;">Status</label>
+        <select name="status" class="input">
+          <option value="">All</option>
+          {% for s in statuses %}
+          <option value="{{ s }}" {% if status_filter == s %}selected{% endif %}>{{ s }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label style="display:block;font-size:var(--text-sm);margin-bottom:4px;">Category</label>
+        <select name="category" class="input">
+          <option value="">All</option>
+          {% for c in categories %}
+          <option value="{{ c }}" {% if category_filter == c %}selected{% endif %}>{{ c }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="btn btn--primary btn--sm">Filter</button>
+      {% if status_filter or category_filter %}
+      <a href="{{ url_for('support.queue') }}" class="btn btn--ghost btn--sm">Clear</a>
+      {% endif %}
+    </form>
+  </div>
+
+  {% if tickets %}
+  <div class="card" style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;">
+      <thead>
+        <tr style="border-bottom:1px solid var(--color-border);">
+          <th style="text-align:left;padding:var(--space-2) var(--space-3);color:var(--color-muted);font-weight:500;">ID</th>
+          <th style="text-align:left;padding:var(--space-2) var(--space-3);color:var(--color-muted);font-weight:500;">Subject</th>
+          <th style="text-align:left;padding:var(--space-2) var(--space-3);color:var(--color-muted);font-weight:500;">Category</th>
+          <th style="text-align:left;padding:var(--space-2) var(--space-3);color:var(--color-muted);font-weight:500;">Email</th>
+          <th style="text-align:left;padding:var(--space-2) var(--space-3);color:var(--color-muted);font-weight:500;">Status</th>
+          <th style="text-align:left;padding:var(--space-2) var(--space-3);color:var(--color-muted);font-weight:500;">Created</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in tickets %}
+        <tr style="border-bottom:1px solid var(--color-border-subtle);">
+          <td style="padding:var(--space-3);font-family:monospace;font-size:var(--text-sm);">{{ t.id[:8] }}</td>
+          <td style="padding:var(--space-3);font-weight:500;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ t.subject }}</td>
+          <td style="padding:var(--space-3);color:var(--color-muted);font-size:var(--text-sm);">{{ t.category.value }}</td>
+          <td style="padding:var(--space-3);color:var(--color-muted);font-size:var(--text-sm);">{{ t.email }}</td>
+          <td style="padding:var(--space-3);">
+            <span style="padding:2px 8px;border-radius:4px;font-size:var(--text-xs);
+              background:{% if t.status.value == 'OPEN' %}rgba(59,130,246,.15){% elif t.status.value == 'IN_PROGRESS' %}rgba(245,158,11,.15){% elif t.status.value == 'RESOLVED' %}rgba(16,185,129,.15){% else %}rgba(100,116,139,.15){% endif %};">
+              {{ t.status.value }}
+            </span>
+          </td>
+          <td style="padding:var(--space-3);color:var(--color-muted);font-size:var(--text-xs);">{{ t.created_at.strftime('%d %b %Y') }}</td>
+          <td style="padding:var(--space-3);">
+            <a href="{{ url_for('support.queue_detail', ticket_id=t.id) }}" class="btn btn--ghost btn--sm">View</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if pages > 1 %}
+  <div style="display:flex;gap:var(--space-2);justify-content:center;margin-top:var(--space-6);">
+    {% for p in range(1, pages+1) %}
+    <a href="{{ url_for('support.queue', page=p, status=status_filter, category=category_filter) }}"
+       class="btn btn--sm {% if p == page %}btn--primary{% else %}btn--ghost{% endif %}">{{ p }}</a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% else %}
+  <div class="card" style="padding:var(--space-8);text-align:center;color:var(--color-muted);">No tickets found.</div>
+  {% endif %}
+
+</div>
+{% endblock %}

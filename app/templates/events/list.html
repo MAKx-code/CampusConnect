@@ -1,0 +1,47 @@
+{% extends "app_base.html" %}
+{% block title %}Events — CampusConnect{% endblock %}
+{% block page_title %}Events{% endblock %}
+{% block content %}
+<div style="max-width:760px;margin:var(--space-8) auto;padding:0 var(--space-4);">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--space-6);">
+    <h1 style="font-size:var(--text-2xl);font-weight:700;">Events</h1>
+    {% if can_manage %}
+    <a href="{{ url_for('events.create', unit_id=unit_id) }}" class="btn btn--primary btn--sm">+ Create Event</a>
+    {% endif %}
+  </div>
+
+  <div style="margin-bottom:var(--space-4);">
+    <a href="{{ url_for('events.list_events', unit_id=unit_id, upcoming='1') }}" class="btn btn--ghost btn--sm {% if upcoming_only %}btn--primary{% endif %}">Upcoming</a>
+    <a href="{{ url_for('events.list_events', unit_id=unit_id, upcoming='0') }}" class="btn btn--ghost btn--sm {% if not upcoming_only %}btn--primary{% endif %}">All</a>
+  </div>
+
+  {% if pagination and pagination.items %}
+    {% for event in pagination.items %}
+    <a href="{{ url_for('events.detail', unit_id=unit_id, event_id=event.id) }}"
+       class="card" style="display:block;padding:var(--space-5);margin-bottom:var(--space-4);text-decoration:none;color:inherit;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+        <div>
+          <h2 style="font-size:var(--text-base);font-weight:700;margin-bottom:var(--space-1);color:var(--color-text);">{{ event.title }}</h2>
+          <p style="font-size:var(--text-xs);color:var(--color-text-muted);">
+            📅 {{ event.event_date.strftime('%d %b %Y, %H:%M') }}
+            {% if event.venue %} · 📍 {{ event.venue }}{% endif %}
+          </p>
+        </div>
+        <span style="font-size:var(--text-xs);padding:2px 8px;border-radius:9999px;background:var(--color-surface);border:1px solid var(--color-border);">{{ event.status.value }}</span>
+      </div>
+      {% if event.description %}
+      <p style="color:var(--color-text-muted);font-size:var(--text-sm);margin-top:var(--space-2);">{{ event.description[:150] }}{% if event.description|length > 150 %}…{% endif %}</p>
+      {% endif %}
+    </a>
+    {% endfor %}
+    {% if pagination.has_prev or pagination.has_next %}
+    <div style="display:flex;gap:var(--space-3);justify-content:center;margin-top:var(--space-6);">
+      {% if pagination.has_prev %}<a href="{{ url_for('events.list_events', unit_id=unit_id, page=pagination.prev_num) }}" class="btn btn--ghost btn--sm">← Prev</a>{% endif %}
+      {% if pagination.has_next %}<a href="{{ url_for('events.list_events', unit_id=unit_id, page=pagination.next_num) }}" class="btn btn--ghost btn--sm">Next →</a>{% endif %}
+    </div>
+    {% endif %}
+  {% else %}
+    <div class="card" style="padding:var(--space-8);text-align:center;color:var(--color-text-muted);">No events found.</div>
+  {% endif %}
+</div>
+{% endblock %}

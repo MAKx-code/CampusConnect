@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Support — CampusConnect{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width:720px;margin:0 auto;padding:var(--space-8) var(--space-6);">
+  <div data-tip-id="support-welcome"></div>
+
+  <header style="margin-bottom:var(--space-8);text-align:center;">
+    <h1 style="font-size:var(--text-3xl);font-weight:700;margin:0;">Help &amp; Support</h1>
+    <p style="color:var(--color-muted);margin-top:var(--space-2);">Having trouble? Submit a ticket and we'll get back to you.</p>
+  </header>
+
+  {% if current_user.is_authenticated %}
+  <div style="text-align:right;margin-bottom:var(--space-4);">
+    <a href="{{ url_for('support.my_tickets') }}" class="btn btn--ghost btn--sm">My Tickets</a>
+  </div>
+  {% endif %}
+
+  <!-- Submit form -->
+  <div class="card" style="padding:var(--space-8);">
+    <h2 style="font-size:var(--text-xl);font-weight:600;margin-bottom:var(--space-6);">Submit a Ticket</h2>
+    <form method="post" action="{{ url_for('support.submit') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      {% if not current_user.is_authenticated %}
+      <div style="margin-bottom:var(--space-5);">
+        <label class="label">Your Email <span style="color:var(--color-danger)">*</span></label>
+        <input name="email" type="email" class="input" required placeholder="you@example.com">
+      </div>
+      {% endif %}
+
+      <div style="margin-bottom:var(--space-5);">
+        <label class="label">Category</label>
+        <select name="category" class="input">
+          <option value="ACCOUNT">Account / Access</option>
+          <option value="TECHNICAL">Technical Issue</option>
+          <option value="CONTENT">Content / Moderation</option>
+          <option value="REGISTRATION">Registration</option>
+          <option value="OTHER" selected>Other</option>
+        </select>
+      </div>
+
+      <div style="margin-bottom:var(--space-5);">
+        <label class="label">Subject <span style="color:var(--color-danger)">*</span></label>
+        <input name="subject" class="input" required maxlength="200" placeholder="Briefly describe your issue">
+      </div>
+
+      <div style="margin-bottom:var(--space-6);">
+        <label class="label">Description <span style="color:var(--color-danger)">*</span></label>
+        <textarea name="description" class="input" rows="6" required placeholder="Describe your issue in detail..."></textarea>
+      </div>
+
+      <button type="submit" class="btn btn--primary" style="width:100%;">Submit Ticket</button>
+    </form>
+  </div>
+
+</div>
+{% endblock %}

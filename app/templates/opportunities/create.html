@@ -1,0 +1,42 @@
+{% extends "app_base.html" %}
+{% block title %}Post Opportunity — CampusConnect{% endblock %}
+{% block content %}
+<div style="max-width:600px;margin:var(--space-8) auto;padding:0 var(--space-4);">
+  <a href="{{ url_for('opportunities.list_opportunities', unit_id=unit_id) }}" class="btn btn--ghost btn--sm" style="margin-bottom:var(--space-4);">← Back</a>
+  <div class="card" style="padding:var(--space-6);">
+    <h1 style="font-size:var(--text-xl);font-weight:700;margin-bottom:var(--space-5);">Post Opportunity</h1>
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div style="margin-bottom:var(--space-4);">
+        <label style="font-size:var(--text-sm);font-weight:600;display:block;margin-bottom:var(--space-1);">Title *</label>
+        <input name="title" required maxlength="200" style="width:100%;background:var(--color-bg);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-3);color:var(--color-text);">
+      </div>
+      <div style="margin-bottom:var(--space-4);">
+        <label style="font-size:var(--text-sm);font-weight:600;display:block;margin-bottom:var(--space-1);">Type</label>
+        <select name="opp_type" style="background:var(--color-bg);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-2);color:var(--color-text);">
+          {% for t in opp_types %}
+          <option value="{{ t.value }}">{{ t.value.replace('_',' ').title() }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div style="margin-bottom:var(--space-4);">
+        <label style="font-size:var(--text-sm);font-weight:600;display:block;margin-bottom:var(--space-1);">Description *</label>
+        <textarea name="description" required rows="6" style="width:100%;background:var(--color-bg);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-3);color:var(--color-text);resize:vertical;"></textarea>
+      </div>
+      <div style="margin-bottom:var(--space-4);">
+        <label style="font-size:var(--text-sm);font-weight:600;display:block;margin-bottom:var(--space-1);">Eligibility</label>
+        <input name="eligibility" maxlength="500" style="width:100%;background:var(--color-bg);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-3);color:var(--color-text);">
+      </div>
+      <div style="margin-bottom:var(--space-4);">
+        <label style="font-size:var(--text-sm);font-weight:600;display:block;margin-bottom:var(--space-1);">Deadline</label>
+        <input type="datetime-local" name="deadline" style="background:var(--color-bg);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-3);color:var(--color-text);">
+      </div>
+      <div style="margin-bottom:var(--space-4);">
+        <label style="font-size:var(--text-sm);font-weight:600;display:block;margin-bottom:var(--space-1);">Link</label>
+        <input name="link" type="url" maxlength="500" style="width:100%;background:var(--color-bg);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-3);color:var(--color-text);">
+      </div>
+      <button class="btn btn--primary">Post Opportunity</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

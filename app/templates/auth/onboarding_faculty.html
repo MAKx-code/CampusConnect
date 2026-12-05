@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Create Faculty Profile — CampusConnect{% endblock %}
+{% block content %}
+<section style="min-height:80vh;display:flex;align-items:center;justify-content:center;padding:var(--space-8) var(--space-4);">
+  <div style="width:100%;max-width:540px;">
+    <h1 style="font-size:clamp(1.4rem,4vw,1.8rem);font-weight:800;margin-bottom:var(--space-2);">Create Faculty Profile</h1>
+    <p style="color:var(--color-text-muted);font-size:var(--text-sm);margin-bottom:var(--space-6);">
+      Set up your faculty profile for this campus.
+    </p>
+
+    {% if error %}
+    <div class="alert alert--danger" style="margin-bottom:var(--space-4);">{{ error }}</div>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('auth.onboarding_faculty', unit_id=unit_id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div style="margin-bottom:var(--space-4);">
+        <label class="form-label" for="display_name">Display Name <span style="color:var(--color-danger)">*</span></label>
+        <input class="form-input" type="text" id="display_name" name="display_name"
+               value="{{ request.form.get('display_name', existing.display_name if existing else '') }}"
+               minlength="2" maxlength="120" required>
+      </div>
+
+      <div style="margin-bottom:var(--space-4);">
+        <label class="form-label" for="self_reported_designation">
+          Designation <span style="color:var(--color-muted);font-size:var(--text-xs);">(unverified — pending institutional confirmation)</span>
+        </label>
+        <input class="form-input" type="text" id="self_reported_designation" name="self_reported_designation"
+               value="{{ request.form.get('self_reported_designation', existing.self_reported_designation if existing else '') }}"
+               maxlength="120" placeholder="e.g. Assistant Professor">
+      </div>
+
+      <div style="margin-bottom:var(--space-4);">
+        <label class="form-label" for="professional_bio">Professional Bio</label>
+        <textarea class="form-input" id="professional_bio" name="professional_bio" rows="3"
+                  placeholder="Brief professional biography…">{{ request.form.get('professional_bio', existing.professional_bio if existing else '') }}</textarea>
+      </div>
+
+      <div style="margin-bottom:var(--space-4);">
+        <label class="form-label" for="expertise">Areas of Expertise</label>
+        <input class="form-input" type="text" id="expertise" name="expertise"
+               value="{{ request.form.get('expertise', existing.expertise if existing else '') }}"
+               placeholder="e.g. Machine Learning, Computer Networks">
+        <p class="form-hint">Comma-separated.</p>
+      </div>
+
+      <div style="margin-bottom:var(--space-4);">
+        <label class="form-label" for="research_interests">Research Interests</label>
+        <input class="form-input" type="text" id="research_interests" name="research_interests"
+               value="{{ request.form.get('research_interests', existing.research_interests if existing else '') }}"
+               placeholder="e.g. NLP, Edge Computing">
+      </div>
+
+      <div style="margin-bottom:var(--space-6);">
+        <label class="form-label" for="portfolio_url">Portfolio / Professional URL</label>
+        <input class="form-input" type="url" id="portfolio_url" name="portfolio_url"
+               value="{{ request.form.get('portfolio_url', existing.portfolio_url if existing else '') }}"
+               placeholder="https://…">
+      </div>
+
+      <button type="submit" class="btn btn--primary" style="width:100%;">Save Profile →</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

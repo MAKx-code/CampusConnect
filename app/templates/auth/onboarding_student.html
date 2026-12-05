@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Complete Your Profile — CampusConnect{% endblock %}
+{% block content %}
+<section style="min-height:80vh;display:flex;align-items:center;justify-content:center;padding:var(--space-8) var(--space-4);">
+  <div style="width:100%;max-width:540px;">
+    <h1 style="font-size:clamp(1.4rem,4vw,1.8rem);font-weight:800;margin-bottom:var(--space-2);">Complete Your Profile</h1>
+    <p style="color:var(--color-text-muted);font-size:var(--text-sm);margin-bottom:var(--space-6);">
+      Tell your campus community a little about yourself. You can update this anytime.
+    </p>
+
+    {% if error %}
+    <div class="alert alert--danger" style="margin-bottom:var(--space-4);">{{ error }}</div>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('auth.onboarding') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div style="margin-bottom:var(--space-4);">
+        <label class="form-label" for="display_name">Display Name <span style="color:var(--color-danger)">*</span></label>
+        <input class="form-input" type="text" id="display_name" name="display_name"
+               value="{{ request.form.get('display_name', existing.display_name if existing else '') }}"
+               minlength="2" maxlength="120" required placeholder="Your name as it appears on campus">
+        <p class="form-hint">2–120 characters.</p>
+      </div>
+
+      <div style="margin-bottom:var(--space-4);">
+        <label class="form-label" for="bio">Bio</label>
+        <textarea class="form-input" id="bio" name="bio" rows="3" placeholder="A short introduction…">{{ request.form.get('bio', existing.bio if existing else '') }}</textarea>
+      </div>
+
+      <div style="margin-bottom:var(--space-4);">
+        <label class="form-label" for="skills">Skills</label>
+        <input class="form-input" type="text" id="skills" name="skills"
+               value="{{ request.form.get('skills', existing.skills if existing else '') }}"
+               placeholder="e.g. Python, Machine Learning, Design">
+        <p class="form-hint">Comma-separated. Helps others find you.</p>
+      </div>
+
+      <div style="margin-bottom:var(--space-4);">
+        <label class="form-label" for="interests">Interests</label>
+        <input class="form-input" type="text" id="interests" name="interests"
+               value="{{ request.form.get('interests', existing.interests if existing else '') }}"
+               placeholder="e.g. Robotics, Entrepreneurship, Photography">
+      </div>
+
+      <div style="margin-bottom:var(--space-6);">
+        <label class="form-label" for="portfolio_url">Portfolio / LinkedIn URL</label>
+        <input class="form-input" type="url" id="portfolio_url" name="portfolio_url"
+               value="{{ request.form.get('portfolio_url', existing.portfolio_url if existing else '') }}"
+               placeholder="https://…">
+      </div>
+
+      <button type="submit" class="btn btn--primary" style="width:100%;">
+        Complete Profile →
+      </button>
+    </form>
+  </div>
+</section>
+{% endblock %}

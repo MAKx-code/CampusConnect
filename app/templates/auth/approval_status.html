@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Approval Pending — CampusConnect{% endblock %}
+
+{% block content %}
+<section style="min-height:80vh;display:flex;align-items:center;justify-content:center;padding:var(--space-8) var(--space-4);">
+  <div style="width:100%;max-width:520px;text-align:center;">
+    <div style="font-size:3rem;margin-bottom:var(--space-5);">⏳</div>
+    <h1 style="font-size:clamp(1.4rem,4vw,1.8rem);font-weight:800;color:var(--color-text);margin-bottom:var(--space-3);">Your account is pending approval</h1>
+    <p style="color:var(--color-text-muted);font-size:var(--text-sm);line-height:var(--line-height-relaxed);max-width:420px;margin:0 auto var(--space-6);">
+      Your registration has been received and is being reviewed by the college authority. You will receive an email notification once your account is approved.
+    </p>
+    <p style="color:var(--color-text-muted);font-size:var(--text-xs);">
+      If you have any questions, please <a href="/support" style="color:var(--color-accent);text-decoration:none;">contact support</a>.
+    </p>
+    <div style="margin-top:var(--space-6);">
+      <form method="post" action="{{ url_for('auth.logout') }}" style="display:inline;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn--ghost btn--sm">Sign out</button>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,6 @@
+employee_id,name,email,department,designation,employment_status
+FAC-CS-001,Dr. Ramesh Babu,dr.ramesh.babu@example.edu,CSE,Associate Professor,active
+FAC-CS-002,Prof. Latha Subramaniam,prof.latha@example.edu,CSE,Assistant Professor,active
+FAC-EC-001,Dr. Sunil Nayak,dr.sunil.nayak@example.edu,ECE,Professor,active
+FAC-IS-001,Prof. Kavitha Rao,prof.kavitha.rao@example.edu,ISE,Assistant Professor,active
+FAC-ME-001,Dr. Girish Hegde,dr.girish.hegde@example.edu,ME,Associate Professor,active

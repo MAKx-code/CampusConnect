@@ -1,0 +1,44 @@
+{% extends "admin/dashboard.html" %}
+{% block title %}Audit Log — Admin{% endblock %}
+
+{% block content %}
+<div class="admin-layout">
+  {{ admin_nav() }}
+  <main class="admin-main">
+    <div class="admin-header">
+      <h1>Platform Audit Log</h1>
+      <p>Immutable record of all administrative actions.</p>
+    </div>
+    <div class="table-card">
+      <table>
+        <thead><tr><th>Action</th><th>Target</th><th>Actor</th><th>IP</th><th>When</th></tr></thead>
+        <tbody>
+          {% for entry in pagination.items %}
+          <tr>
+            <td>{{ entry.action }}</td>
+            <td style="color:var(--color-text-muted)">{{ entry.target_type or '—' }} {{ entry.target_id[:8] + '…' if entry.target_id else '' }}</td>
+            <td style="color:var(--color-text-muted)">{{ entry.actor_id or 'system' }}</td>
+            <td style="color:var(--color-text-muted)">{{ entry.ip_address or '—' }}</td>
+            <td style="color:var(--color-text-muted)">{{ entry.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" style="text-align:center;color:var(--color-text-muted);">No audit entries yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <!-- Pagination -->
+    {% if pagination.pages > 1 %}
+    <div style="display:flex;gap:var(--space-2);margin-top:var(--space-4);">
+      {% if pagination.has_prev %}
+      <a href="{{ url_for('admin.audit_log', page=pagination.prev_num) }}" class="btn btn--ghost btn--sm">← Prev</a>
+      {% endif %}
+      <span style="color:var(--color-text-muted);font-size:var(--text-sm);align-self:center;">Page {{ pagination.page }} of {{ pagination.pages }}</span>
+      {% if pagination.has_next %}
+      <a href="{{ url_for('admin.audit_log', page=pagination.next_num) }}" class="btn btn--ghost btn--sm">Next →</a>
+      {% endif %}
+    </div>
+    {% endif %}
+  </main>
+</div>
+{% endblock %}

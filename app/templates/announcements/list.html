@@ -1,0 +1,33 @@
+{% extends "app_base.html" %}
+{% block title %}Announcements — CampusConnect{% endblock %}
+{% block page_title %}Announcements{% endblock %}
+{% block content %}
+<div style="max-width:760px;margin:var(--space-8) auto;padding:0 var(--space-4);">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--space-6);">
+    <h1 style="font-size:var(--text-2xl);font-weight:700;">Announcements</h1>
+    {% if can_publish %}
+    <div style="display:flex;gap:var(--space-2);">
+      <a href="{{ url_for('announcements.history', unit_id=unit_id) }}" class="btn btn--ghost btn--sm">History</a>
+      <a href="{{ url_for('announcements.create', unit_id=unit_id) }}" class="btn btn--primary btn--sm">+ New</a>
+    </div>
+    {% endif %}
+  </div>
+
+  {% if announcements %}
+    {% for ann in announcements %}
+    <a href="{{ url_for('announcements.detail', unit_id=unit_id, ann_id=ann.id) }}"
+       class="card" style="display:block;padding:var(--space-5);margin-bottom:var(--space-4);text-decoration:none;color:inherit;{% if ann.is_pinned %}border-left:3px solid var(--color-accent);{% endif %}">
+      {% if ann.is_pinned %}<span style="font-size:var(--text-xs);color:var(--color-accent);font-weight:600;">📌 PINNED</span>{% endif %}
+      <h2 style="font-size:var(--text-base);font-weight:700;margin:var(--space-1) 0;color:var(--color-text);">{{ ann.title }}</h2>
+      <p style="font-size:var(--text-xs);color:var(--color-text-muted);margin-bottom:var(--space-2);">
+        {{ ann.published_at.strftime('%d %b %Y') }}
+        {% if ann.visibility.value == 'DEPARTMENT' %}<span style="margin-left:var(--space-2);">— Department</span>{% endif %}
+      </p>
+      <p style="color:var(--color-text-muted);font-size:var(--text-sm);">{{ ann.body[:200] }}{% if ann.body|length > 200 %}…{% endif %}</p>
+    </a>
+    {% endfor %}
+  {% else %}
+    <div class="card" style="padding:var(--space-8);text-align:center;color:var(--color-text-muted);">No announcements yet.</div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,110 @@
+{% extends "app_base.html" %}
+{% block title %}HOD Appointments{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width:1000px;margin:0 auto;padding:var(--space-8) var(--space-6);">
+
+  <div style="display:flex;align-items:center;gap:var(--space-4);margin-bottom:var(--space-6);">
+    <a href="{{ url_for('principal.dashboard', unit_id=unit.id) }}" style="color:var(--color-muted);">← Dashboard</a>
+    <h1 style="font-size:var(--text-2xl);font-weight:700;margin:0;">HOD Appointments</h1>
+  </div>
+
+  <!-- Current HODs -->
+  <div class="card" style="margin-bottom:var(--space-6);padding:var(--space-6);">
+    <h2 style="font-size:var(--text-xl);margin-bottom:var(--space-4);">Current HODs</h2>
+    {% if current_hods %}
+    <table style="width:100%;border-collapse:collapse;">
+      <thead>
+        <tr style="border-bottom:1px solid var(--color-border);">
+          <th style="text-align:left;padding:var(--space-2) var(--space-3);color:var(--color-muted);font-weight:500;">Name</th>
+          <th style="text-align:left;padding:var(--space-2) var(--space-3);color:var(--color-muted);font-weight:500;">Department</th>
+          <th style="text-align:left;padding:var(--space-2) var(--space-3);color:var(--color-muted);font-weight:500;">Appointed</th>
+          <th style="text-align:left;padding:var(--space-2) var(--space-3);"></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for appt in current_hods %}
+        <tr style="border-bottom:1px solid var(--color-border-subtle);">
+          <td style="padding:var(--space-3);">{{ appt.user.display_name or appt.user.email }}</td>
+          <td style="padding:var(--space-3);">{{ appt.department.name if appt.department else '—' }}</td>
+          <td style="padding:var(--space-3);color:var(--color-muted);">{{ appt.effective_from.strftime('%d %b %Y') }}</td>
+          <td style="padding:var(--space-3);">
+            <button class="btn btn--ghost btn--sm"
+                    onclick="this.nextElementSibling.style.display='block';this.style.display='none'">Revoke</button>
+            <form method="post"
+                  action="{{ url_for('principal.revoke_hod', unit_id=unit.id, appt_id=appt.id) }}"
+                  style="display:none;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <input type="text" name="reason" placeholder="Reason (optional)" class="input" style="margin-bottom:var(--space-2);" />
+              <button type="submit" class="btn btn--danger btn--sm">Confirm Revoke</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p style="color:var(--color-muted);">No active HOD appointments.</p>
+    {% endif %}
+  </div>
+
+  <!-- Invite HOD -->
+  <div class="card" style="margin-bottom:var(--space-6);padding:var(--space-6);">
+    <h2 style="font-size:var(--text-xl);margin-bottom:var(--space-4);">Invite a Faculty Member as HOD</h2>
+    <p style="color:var(--color-muted);margin-bottom:var(--space-4);">
+      The invited faculty member must have a verified FACULTY role at this campus.
+      They will receive an invitation link by email.
+    </p>
+    <form method="post" action="{{ url_for('principal.invite_hod', unit_id=unit.id) }}"
+          style="display:grid;gap:var(--space-4);max-width:500px;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <div>
+        <label class="form-label">Faculty Email</label>
+        <input type="email" name="invitee_email" class="input" required
+               placeholder="faculty@college.ac.in" />
+      </div>
+      <div>
+        <label class="form-label">Department</label>
+        <select name="department_id" class="input" required>
+          <option value="">Select department…</option>
+          {% for dept in departments %}
+          <option value="{{ dept.id }}">{{ dept.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="form-label">Note (optional)</label>
+        <textarea name="admin_note" class="input" rows="2"
+                  placeholder="Any relevant notes for the invitation…"></textarea>
+      </div>
+      <button type="submit" class="btn btn--primary">Send HOD Invitation</button>
+    </form>
+  </div>
+
+  <!-- Pending invitations -->
+  {% if pending_hod_invitations %}
+  <div class="card" style="padding:var(--space-6);">
+    <h2 style="font-size:var(--text-xl);margin-bottom:var(--space-4);">Pending Invitations</h2>
+    <table style="width:100%;border-collapse:collapse;">
+      <thead>
+        <tr style="border-bottom:1px solid var(--color-border);">
+          <th style="text-align:left;padding:var(--space-2) var(--space-3);color:var(--color-muted);font-weight:500;">Email</th>
+          <th style="text-align:left;padding:var(--space-2) var(--space-3);color:var(--color-muted);font-weight:500;">Department</th>
+          <th style="text-align:left;padding:var(--space-2) var(--space-3);color:var(--color-muted);font-weight:500;">Expires</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for inv in pending_hod_invitations %}
+        <tr style="border-bottom:1px solid var(--color-border-subtle);">
+          <td style="padding:var(--space-3);">{{ inv.invitee_email }}</td>
+          <td style="padding:var(--space-3);">{{ inv.department.name if inv.department else '—' }}</td>
+          <td style="padding:var(--space-3);color:var(--color-muted);">{{ inv.expires_at.strftime('%d %b %Y %H:%M') }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

@@ -1,0 +1,186 @@
+{% extends "admin/dashboard.html" %}
+{% block title %}{{ inst.name }} — Admin{% endblock %}
+
+{% block content %}
+<div class="admin-layout">
+  {{ admin_nav() }}
+  <main class="admin-main">
+    <div class="admin-header" style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:var(--space-4);">
+      <div>
+        <h1>{{ inst.name }}</h1>
+        <p>{{ inst.type.value.replace('_',' ').title() }} — <span class="badge-status badge-status--{{ inst.status.value.lower() }}">{{ inst.status.value }}</span></p>
+      </div>
+      {% if inst.status != InstitutionStatus.ACTIVE %}
+      <form method="post" action="{{ url_for('admin.activate_institution', uuid=inst.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn--primary btn--sm"
+                onclick="return confirm('Activate {{ inst.name }}?')">Activate Institution</button>
+      </form>
+      {% endif %}
+    </div>
+
+    <!-- Details -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--space-6);margin-bottom:var(--space-8);">
+      <div class="card" style="padding:var(--space-6);">
+        <h3 style="font-size:var(--text-sm);font-weight:600;color:var(--color-text);margin-bottom:var(--space-4);">Details</h3>
+        <dl style="display:grid;grid-template-columns:140px 1fr;gap:var(--space-2) var(--space-4);font-size:var(--text-sm);">
+          <dt style="color:var(--color-text-muted)">Website</dt><dd>{{ inst.official_website or '—' }}</dd>
+          <dt style="color:var(--color-text-muted)">Contact Email</dt><dd>{{ inst.official_contact_email or '—' }}</dd>
+          <dt style="color:var(--color-text-muted)">City</dt><dd>{{ inst.city or '—' }}</dd>
+          <dt style="color:var(--color-text-muted)">State</dt><dd>{{ inst.state or '—' }}</dd>
+          <dt style="color:var(--color-text-muted)">Verified</dt><dd>{{ inst.verified_at.strftime('%Y-%m-%d') if inst.verified_at else '—' }}</dd>
+          <dt style="color:var(--color-text-muted)">Activated</dt><dd>{{ inst.activated_at.strftime('%Y-%m-%d') if inst.activated_at else '—' }}</dd>
+        </dl>
+      </div>
+      <div class="card" style="padding:var(--space-6);">
+        <h3 style="font-size:var(--text-sm);font-weight:600;color:var(--color-text);margin-bottom:var(--space-4);">Admin Notes</h3>
+        <p style="font-size:var(--text-sm);color:var(--color-text-muted);white-space:pre-wrap;">{{ inst.admin_notes or 'None.' }}</p>
+      </div>
+    </div>
+
+    <!-- Units & Departments -->
+    {% for unit in units %}
+    <div class="table-card" style="margin-bottom:var(--space-6);">
+      <div class="table-card__header" style="display:flex;align-items:center;justify-content:space-between;">
+        <span>Unit: {{ unit.name }} (cal. month {{ unit.academic_calendar_start_month }})</span>
+        {% if inst.status == InstitutionStatus.ACTIVE %}
+        <span style="font-size:var(--text-xs);color:var(--color-text-muted)">Principal Invitation</span>
+        {% endif %}
+      </div>
+      <div style="padding:var(--space-4) var(--space-6);">
+        <h4 style="font-size:var(--text-xs);text-transform:uppercase;letter-spacing:.05em;color:var(--color-text-muted);margin-bottom:var(--space-3);">Departments</h4>
+        {% if departments[unit.id] %}
+        <ul style="list-style:none;padding:0;margin:0 0 var(--space-4);display:flex;flex-wrap:wrap;gap:var(--space-2);">
+          {% for dept in departments[unit.id] %}
+          <li style="background:var(--color-surface-raised);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:4px 10px;font-size:var(--text-xs);">
+            {{ dept.code or '' }}{% if dept.code and dept.name %} — {% endif %}{{ dept.name }}
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p style="font-size:var(--text-sm);color:var(--color-text-muted);margin-bottom:var(--space-4);">No departments yet.</p>
+        {% endif %}
+        <form method="post" action="{{ url_for('admin.add_department', uuid=inst.id) }}" style="display:flex;gap:var(--space-3);flex-wrap:wrap;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="unit_id" value="{{ unit.id }}">
+          <input type="text" name="name" placeholder="Department name" class="form-control" style="max-width:220px;" required>
+          <input type="text" name="code" placeholder="Code (e.g. CSE)" class="form-control" style="max-width:120px;">
+          <button type="submit" class="btn btn--secondary btn--sm">Add Dept</button>
+        </form>
+      </div>
+    </div>
+
+    {% if inst.status == InstitutionStatus.ACTIVE %}
+    <div class="card" style="padding:var(--space-6);margin-bottom:var(--space-6);">
+
+      {# ── Current Principal ── #}
+      {% if active_principals.get(unit.id) %}
+      {% set cur_appt, cur_user = active_principals[unit.id] %}
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:var(--space-4);margin-bottom:var(--space-5);">
+        <div>
+          <h3 style="font-size:var(--text-sm);font-weight:600;margin-bottom:var(--space-1);">Current Principal — {{ unit.name }}</h3>
+          <p style="font-size:var(--text-sm);color:var(--color-text-muted);margin:0;">
+            {{ cur_user.display_name if cur_user else 'Unknown' }}
+            {% if cur_user %}&nbsp;·&nbsp;<span style="opacity:.7;">{{ cur_user.email }}</span>{% endif %}
+          </p>
+          <p style="font-size:var(--text-xs);color:var(--color-text-muted);margin-top:4px;">
+            Appointed: {{ cur_appt.effective_from.strftime('%Y-%m-%d') if cur_appt.effective_from else '—' }}
+          </p>
+        </div>
+        <button class="btn btn--ghost btn--sm"
+                onclick="this.closest('.revoke-wrapper').querySelector('.revoke-form').style.display='block';this.style.display='none'">
+          Initiate Succession
+        </button>
+      </div>
+      <div class="revoke-wrapper">
+        <div class="revoke-form" style="display:none;background:var(--color-surface-raised);border:1px solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-4);margin-bottom:var(--space-4);">
+          <p style="font-size:var(--text-sm);color:var(--color-danger);font-weight:500;margin-bottom:var(--space-3);">
+            ⚠ Revoking this appointment will immediately remove the Principal's authority.
+            Issue a new invitation for the successor immediately after.
+          </p>
+          <form method="post" action="{{ url_for('admin.revoke_principal_appointment', uuid=inst.id, unit_id=unit.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-group" style="margin-bottom:var(--space-3);">
+              <label class="form-label">Reason for revocation (required)</label>
+              <input type="text" name="reason" class="form-control" required
+                     placeholder="e.g. Succession — principal retired on 2026-11-01">
+            </div>
+            <button type="submit" class="btn btn--danger btn--sm"
+                    onclick="return confirm('Revoke this Principal appointment? This cannot be undone.')">
+              Confirm Revocation
+            </button>
+          </form>
+        </div>
+      </div>
+      {% else %}
+      <h3 style="font-size:var(--text-sm);font-weight:600;color:var(--color-text);margin-bottom:var(--space-4);">
+        Invite Principal — {{ unit.name }}
+        <span style="font-weight:400;color:var(--color-text-muted);font-size:var(--text-xs);margin-left:8px;">No current Principal</span>
+      </h3>
+      {% endif %}
+
+      {# ── Invite form (shown when no current Principal OR after succession) ── #}
+      <p style="font-size:var(--text-sm);color:var(--color-text-muted);margin-bottom:var(--space-4);">
+        The Platform Admin must independently verify the Principal's identity before creating this invitation.
+      </p>
+      <form method="post" action="{{ url_for('admin.invite_principal', uuid=inst.id) }}" style="display:flex;gap:var(--space-3);flex-wrap:wrap;align-items:flex-end;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="unit_id" value="{{ unit.id }}">
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">Verified Principal Email</label>
+          <input type="email" name="invitee_email" class="form-control" style="min-width:240px;" required>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">Admin Note (optional)</label>
+          <input type="text" name="admin_note" class="form-control" style="min-width:240px;">
+        </div>
+        <button type="submit" class="btn btn--primary btn--sm">Create Invitation</button>
+      </form>
+
+      {% if pending_invitations %}
+      <h4 style="font-size:var(--text-xs);text-transform:uppercase;letter-spacing:.05em;color:var(--color-text-muted);margin:var(--space-5) 0 var(--space-3);">Pending Invitations</h4>
+      <table style="width:100%;">
+        <thead><tr><th>Role</th><th>Email</th><th>Expires</th><th></th></tr></thead>
+        <tbody>
+          {% for inv in pending_invitations %}
+          <tr>
+            <td style="font-size:var(--text-xs);">{{ inv.role }}</td>
+            <td>{{ inv.invitee_email }}</td>
+            <td style="color:var(--color-text-muted)">{{ inv.expires_at.strftime('%Y-%m-%d %H:%M') }} UTC</td>
+            <td>
+              <form method="post" action="{{ url_for('admin.revoke_invitation', uuid=inst.id, inv_uuid=inv.id) }}" style="display:inline;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn--ghost btn--sm btn-xs"
+                        onclick="return confirm('Revoke this invitation?')">Revoke</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+    </div>
+    {% endif %}
+    {% endfor %}
+
+    <!-- Audit trail -->
+    <div class="table-card">
+      <div class="table-card__header">Recent Audit — this institution</div>
+      <table>
+        <thead><tr><th>Action</th><th>Actor</th><th>When</th></tr></thead>
+        <tbody>
+          {% for entry in audit_entries %}
+          <tr>
+            <td>{{ entry.action }}</td>
+            <td style="color:var(--color-text-muted)">{{ entry.actor_id or 'system' }}</td>
+            <td style="color:var(--color-text-muted)">{{ entry.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="3" style="color:var(--color-text-muted);text-align:center;">No entries.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </main>
+</div>
+{% endblock %}

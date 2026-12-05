@@ -1,0 +1,94 @@
+{% extends "app_base.html" %}
+{% block title %}Principal Dashboard{% endblock %}
+{% block page_title %}Principal Dashboard{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width:1100px;margin:0 auto;padding:var(--space-8) var(--space-6);">
+
+  <header style="margin-bottom:var(--space-8);">
+    <div style="display:flex;align-items:center;gap:var(--space-3);margin-bottom:var(--space-2);">
+      <div style="width:10px;height:10px;border-radius:50%;background:var(--color-emerald-500);"></div>
+      <span style="color:var(--color-muted);font-size:var(--text-sm);">Principal Dashboard</span>
+    </div>
+    <h1 style="font-size:var(--text-3xl);font-weight:700;margin:0;">{{ unit.name }}</h1>
+    <p style="color:var(--color-muted);margin-top:var(--space-2);">{{ unit.institution.name if unit.institution else '' }}</p>
+  </header>
+
+  <!-- Stats row -->
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:var(--space-4);margin-bottom:var(--space-8);">
+    <div class="card" style="text-align:center;padding:var(--space-5);">
+      <div style="font-size:var(--text-3xl);font-weight:700;color:var(--color-emerald-400);">{{ pending_faculty|length }}</div>
+      <div style="color:var(--color-muted);font-size:var(--text-sm);margin-top:var(--space-1);">Pending Faculty</div>
+    </div>
+    <div class="card" style="text-align:center;padding:var(--space-5);">
+      <div style="font-size:var(--text-3xl);font-weight:700;color:var(--color-emerald-400);">{{ hod_appointments|length }}</div>
+      <div style="color:var(--color-muted);font-size:var(--text-sm);margin-top:var(--space-1);">Active HODs</div>
+    </div>
+    <div class="card" style="text-align:center;padding:var(--space-5);">
+      <div style="font-size:var(--text-3xl);font-weight:700;color:var(--color-emerald-400);">{{ departments|length }}</div>
+      <div style="color:var(--color-muted);font-size:var(--text-sm);margin-top:var(--space-1);">Departments</div>
+    </div>
+  </div>
+
+  <!-- Quick actions -->
+  <div class="card" style="margin-bottom:var(--space-6);padding:var(--space-6);">
+    <h2 style="font-size:var(--text-xl);margin-bottom:var(--space-4);">Quick Actions</h2>
+    <div style="display:flex;flex-wrap:wrap;gap:var(--space-3);">
+      <a href="{{ url_for('principal.faculty_approvals', unit_id=unit.id) }}" class="btn btn--primary btn--sm">
+        Faculty Approvals
+        {% if pending_faculty %}
+          <span style="background:var(--color-danger);border-radius:999px;padding:1px 7px;font-size:var(--text-xs);margin-left:4px;">{{ pending_faculty|length }}</span>
+        {% endif %}
+      </a>
+      <a href="{{ url_for('principal.hod_appointments', unit_id=unit.id) }}" class="btn btn--ghost btn--sm">HOD Appointments</a>
+      <a href="{{ url_for('principal.delegation', unit_id=unit.id) }}" class="btn btn--ghost btn--sm">Permission Delegation</a>
+    </div>
+  </div>
+
+  <!-- HOD appointments -->
+  {% if hod_appointments %}
+  <div class="card" style="margin-bottom:var(--space-6);padding:var(--space-6);">
+    <h2 style="font-size:var(--text-xl);margin-bottom:var(--space-4);">Active HOD Appointments</h2>
+    <div style="overflow-x:auto;">
+      <table style="width:100%;border-collapse:collapse;">
+        <thead>
+          <tr style="border-bottom:1px solid var(--color-border);">
+            <th style="text-align:left;padding:var(--space-2) var(--space-3);color:var(--color-muted);font-weight:500;">User</th>
+            <th style="text-align:left;padding:var(--space-2) var(--space-3);color:var(--color-muted);font-weight:500;">Department</th>
+            <th style="text-align:left;padding:var(--space-2) var(--space-3);color:var(--color-muted);font-weight:500;">Since</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for appt in hod_appointments %}
+          <tr style="border-bottom:1px solid var(--color-border-subtle);">
+            <td style="padding:var(--space-3);">{{ appt.user.display_name or appt.user.email }}</td>
+            <td style="padding:var(--space-3);">{{ appt.department.name if appt.department else '—' }}</td>
+            <td style="padding:var(--space-3);color:var(--color-muted);">{{ appt.effective_from.strftime('%d %b %Y') }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Recent audit -->
+  {% if recent_audit %}
+  <div class="card" style="padding:var(--space-6);">
+    <h2 style="font-size:var(--text-xl);margin-bottom:var(--space-4);">Recent Activity</h2>
+    <ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--space-3);">
+      {% for log in recent_audit %}
+      <li style="display:flex;gap:var(--space-3);padding-bottom:var(--space-3);border-bottom:1px solid var(--color-border-subtle);">
+        <div style="flex:1;">
+          <span style="font-weight:500;">{{ log.action }}</span>
+          {% if log.details %}<span style="color:var(--color-muted);font-size:var(--text-sm);margin-left:var(--space-2);">{{ log.details }}</span>{% endif %}
+        </div>
+        <div style="color:var(--color-muted);font-size:var(--text-xs);white-space:nowrap;">{{ log.created_at.strftime('%d %b %H:%M') }}</div>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

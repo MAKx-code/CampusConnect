@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+{% block title %}Student Onboarding — CampusConnect{% endblock %}
+{% from "onboarding/_wizard_chrome.html" import nav_btn, skip_btn, reset_btn %}
+
+{% block content %}
+{% set total = steps | length %}
+{% set done  = seen | length %}
+{% set mark_url     = url_for('onboarding.mark_step', role_name=role_name) %}
+{% set complete_url = url_for('onboarding.complete',  role_name=role_name) %}
+
+<div style="max-width:640px;margin:var(--space-10) auto;padding:0 var(--space-4);">
+
+  {# Progress bar #}
+  <div style="margin-bottom:var(--space-6);">
+    <div style="display:flex;justify-content:space-between;font-size:var(--text-xs);color:var(--color-text-muted);margin-bottom:var(--space-2);">
+      <span>Step {{ [done + 1, total] | min }} of {{ total }}</span>
+      <span>Student onboarding</span>
+    </div>
+    <div style="height:6px;background:var(--color-border);border-radius:var(--radius-full);overflow:hidden;">
+      <div style="height:100%;width:{{ [(done / total * 100)|int, 100]|min }}%;background:var(--color-primary);transition:width .3s;"></div>
+    </div>
+  </div>
+
+  {% if not progress.wizard_complete %}
+  <div style="text-align:right;margin-bottom:var(--space-4);">
+    {{ skip_btn(role_name) }}
+  </div>
+  {% endif %}
+
+  {# ── Step: welcome ─────────────────────────────────────────────────────── #}
+  <div id="step-welcome"
+       {% if 'welcome' != current_step or progress.wizard_complete %}style="display:none;"{% endif %}>
+    <div class="card" style="padding:var(--space-8);text-align:center;">
+      <div style="font-size:3.5rem;margin-bottom:var(--space-4);">👋</div>
+      <h1 style="font-size:var(--text-2xl);font-weight:700;margin-bottom:var(--space-3);">Welcome to CampusConnect!</h1>
+      <p style="color:var(--color-text-muted);margin-bottom:var(--space-6);">
+        You're part of a verified campus community. This short wizard walks you through
+        the key features so you can get started quickly.
+      </p>
+      <button type="button" class="btn btn--primary"
+              data-current-step="welcome" data-next-step="complete_profile"
+              data-mark-url="{{ mark_url }}" data-complete-url="{{ complete_url }}">
+        Let's go →
+      </button>
+    </div>
+  </div>
+
+  {# ── Step: complete_profile ───────────────────────────────────────────── #}
+  <div id="step-complete_profile"
+       {% if 'complete_profile' != current_step or progress.wizard_complete %}style="display:none;"{% endif %}>
+    <div class="card" style="padding:var(--space-8);">
+      <h2 style="font-size:var(--text-xl);font-weight:700;margin-bottom:var(--space-3);">Complete your profile</h2>
+      <p style="color:var(--color-text-muted);margin-bottom:var(--space-4);">
+        A complete profile helps classmates and faculty find you. Add your skills,
+        interests and a short bio from your profile settings.
+      </p>
+      <a href="/auth/onboarding" class="btn btn--ghost btn--sm" style="margin-bottom:var(--space-5);">
+        Edit profile
+      </a>
+      <div style="display:flex;justify-content:flex-end;">
+        <button type="button" class="btn btn--primary"
+                data-current-step="complete_profile" data-next-step="explore_feed"
+                data-mark-url="{{ mark_url }}" data-complete-url="{{ complete_url }}">
+          Next →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  {# ── Step: explore_feed ───────────────────────────────────────────────── #}
+  <div id="step-explore_feed"
+       {% if 'explore_feed' != current_step or progress.wizard_complete %}style="display:none;"{% endif %}>
+    <div class="card" style="padding:var(--space-8);">
+      <h2 style="font-size:var(--text-xl);font-weight:700;margin-bottom:var(--space-3);">Explore the Campus Feed</h2>
+      <p style="color:var(--color-text-muted);margin-bottom:var(--space-4);">
+        The campus feed is where your peers share updates, ask questions and
+        celebrate achievements. Posts are visible only to verified members of your campus.
+      </p>
+      <div style="display:flex;justify-content:flex-end;">
+        <button type="button" class="btn btn--primary"
+                data-current-step="explore_feed" data-next-step="find_connections"
+                data-mark-url="{{ mark_url }}" data-complete-url="{{ complete_url }}">
+          Next →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  {# ── Step: find_connections ───────────────────────────────────────────── #}
+  <div id="step-find_connections"
+       {% if 'find_connections' != current_step or progress.wizard_complete %}style="display:none;"{% endif %}>
+    <div class="card" style="padding:var(--space-8);">
+      <h2 style="font-size:var(--text-xl);font-weight:700;margin-bottom:var(--space-3);">Connect with peers</h2>
+      <p style="color:var(--color-text-muted);margin-bottom:var(--space-4);">
+        Use Discovery to find other students at your campus. Send a connection
+        request to start messaging and collaborating.
+      </p>
+      <a href="/discover/students" class="btn btn--ghost btn--sm" style="margin-bottom:var(--space-5);">
+        Discover students
+      </a>
+      <div style="display:flex;justify-content:flex-end;">
+        <button type="button" class="btn btn--primary"
+                data-current-step="find_connections" data-next-step="discover_teams"
+                data-mark-url="{{ mark_url }}" data-complete-url="{{ complete_url }}">
+          Next →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  {# ── Step: discover_teams ─────────────────────────────────────────────── #}
+  <div id="step-discover_teams"
+       {% if 'discover_teams' != current_step or progress.wizard_complete %}style="display:none;"{% endif %}>
+    <div class="card" style="padding:var(--space-8);">
+      <h2 style="font-size:var(--text-xl);font-weight:700;margin-bottom:var(--space-3);">Join or create a Team Room</h2>
+      <p style="color:var(--color-text-muted);margin-bottom:var(--space-4);">
+        Team Rooms are private spaces for project groups. Browse open teams
+        to join, or create your own and invite collaborators.
+      </p>
+      <a href="/teams/discover" class="btn btn--ghost btn--sm" style="margin-bottom:var(--space-5);">
+        Browse teams
+      </a>
+      <div style="display:flex;justify-content:flex-end;">
+        <button type="button" class="btn btn--primary"
+                data-current-step="discover_teams" data-next-step="get_help"
+                data-mark-url="{{ mark_url }}" data-complete-url="{{ complete_url }}">
+          Next →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  {# ── Step: get_help ───────────────────────────────────────────────────── #}
+  <div id="step-get_help"
+       {% if 'get_help' != current_step or progress.wizard_complete %}style="display:none;"{% endif %}>
+    <div class="card" style="padding:var(--space-8);text-align:center;">
+      <h2 style="font-size:var(--text-xl);font-weight:700;margin-bottom:var(--space-3);">Need help?</h2>
+      <p style="color:var(--color-text-muted);margin-bottom:var(--space-4);">
+        The Help Centre and Support are always available. You can also replay this
+        wizard anytime from the Help Centre.
+      </p>
+      <a href="{{ url_for('support.index') }}" class="btn btn--ghost btn--sm" style="margin-bottom:var(--space-5);">
+        Contact support
+      </a>
+      <br>
+      {# Final step — submits complete action #}
+      <form method="post" action="{{ complete_url }}" style="display:inline;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="step_id" value="get_help">
+        <button type="submit" class="btn btn--primary">Finish onboarding 🎉</button>
+      </form>
+    </div>
+  </div>
+
+  {# ── Completion panel ─────────────────────────────────────────────────── #}
+  {% if progress.wizard_complete %}
+  <div class="card" style="padding:var(--space-8);text-align:center;">
+    <div style="font-size:3rem;margin-bottom:var(--space-4);">🎉</div>
+    <h2 style="font-size:var(--text-xl);font-weight:700;margin-bottom:var(--space-3);">Onboarding complete!</h2>
+    <p style="color:var(--color-text-muted);margin-bottom:var(--space-6);">
+      You're ready to use CampusConnect. Replay this wizard anytime from the Help Centre.
+    </p>
+    <a href="{{ url_for('auth.dashboard_redirect') }}" class="btn btn--primary">Dashboard</a>
+    &nbsp;
+    {{ reset_btn(role_name) }}
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{{ super() if super is defined else '' }}
+<script>
+(function () {
+  'use strict';
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-next-step]');
+    if (!btn) return;
+    var stepId      = btn.getAttribute('data-current-step');
+    var nextId      = btn.getAttribute('data-next-step');
+    var markUrl     = btn.getAttribute('data-mark-url');
+    var completeUrl = btn.getAttribute('data-complete-url');
+
+    if (nextId) {
+      /* Reveal next step immediately, fire mark in background */
+      var allSteps = document.querySelectorAll('[id^="step-"]');
+      allSteps.forEach(function (el) { el.style.display = 'none'; });
+      var nextEl = document.getElementById('step-' + nextId);
+      if (nextEl) nextEl.style.display = '';
+
+      var fd = new FormData();
+      fd.append('csrf_token', (document.querySelector('input[name="csrf_token"]') || {}).value || '');
+      fd.append('step_id', stepId);
+      fetch(markUrl, { method: 'POST', body: fd, credentials: 'same-origin' }).catch(function(){});
+    } else {
+      /* Last step — submit via hidden form to complete route */
+      var form = document.createElement('form');
+      form.method = 'POST';
+      form.action = completeUrl;
+      form.style.display = 'none';
+      var csrfInput = document.createElement('input');
+      csrfInput.type = 'hidden'; csrfInput.name = 'csrf_token';
+      csrfInput.value = (document.querySelector('input[name="csrf_token"]') || {}).value || '';
+      var sidInput = document.createElement('input');
+      sidInput.type = 'hidden'; sidInput.name = 'step_id'; sidInput.value = stepId;
+      form.appendChild(csrfInput); form.appendChild(sidInput);
+      document.body.appendChild(form);
+      form.submit();
+    }
+  });
+}());
+</script>
+{% endblock %}

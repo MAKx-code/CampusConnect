@@ -1,0 +1,47 @@
+{% extends "app_base.html" %}
+{% block title %}Department Announcements — {{ dept.name }}{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width:900px;margin:0 auto;padding:var(--space-8) var(--space-6);">
+
+  <header style="margin-bottom:var(--space-6);">
+    <a href="{{ url_for('hod.dashboard', unit_id=unit.id, dept_id=dept.id) }}" style="color:var(--color-muted);font-size:var(--text-sm);">← Dashboard</a>
+    <h1 style="font-size:var(--text-3xl);font-weight:700;margin:var(--space-2) 0 0;">Announcements — {{ dept.name }}</h1>
+  </header>
+
+  <!-- Create form -->
+  <div class="card" style="margin-bottom:var(--space-6);padding:var(--space-6);">
+    <h2 style="font-size:var(--text-lg);margin-bottom:var(--space-4);">Post Announcement</h2>
+    <form method="post" action="{{ url_for('hod.create_announcement', unit_id=unit.id, dept_id=dept.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div style="margin-bottom:var(--space-4);">
+        <label class="label">Title</label>
+        <input name="title" class="input" required maxlength="200" placeholder="Announcement title">
+      </div>
+      <div style="margin-bottom:var(--space-4);">
+        <label class="label">Body</label>
+        <textarea name="body" class="input" rows="5" required placeholder="Announcement details..."></textarea>
+      </div>
+      <button type="submit" class="btn btn--primary">Publish</button>
+    </form>
+  </div>
+
+  <!-- Existing announcements -->
+  {% if announcements %}
+  <div style="display:flex;flex-direction:column;gap:var(--space-4);">
+    {% for ann in announcements %}
+    <div class="card" style="padding:var(--space-5);">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:var(--space-2);">
+        <h3 style="font-size:var(--text-lg);font-weight:600;margin:0;">{{ ann.title }}</h3>
+        <span style="color:var(--color-muted);font-size:var(--text-xs);white-space:nowrap;margin-left:var(--space-4);">{{ ann.published_at.strftime('%d %b %Y') }}</span>
+      </div>
+      <p style="color:var(--color-muted);margin:0;white-space:pre-wrap;">{{ ann.body }}</p>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card" style="padding:var(--space-8);text-align:center;color:var(--color-muted);">No announcements yet.</div>
+  {% endif %}
+
+</div>
+{% endblock %}

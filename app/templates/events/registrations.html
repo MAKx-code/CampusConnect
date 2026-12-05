@@ -1,0 +1,73 @@
+{% extends "app_base.html" %}
+{% block title %}Registrations — {{ event.title }}{% endblock %}
+{% block page_title %}Registrations{% endblock %}
+
+{% block content %}
+<div style="max-width:800px;margin:0 auto;">
+
+  <a href="{{ url_for('events.detail', unit_id=unit_id, event_id=event.id) }}"
+     style="display:inline-flex;align-items:center;gap:var(--space-2);font-size:var(--text-sm);color:var(--color-text-muted);text-decoration:none;margin-bottom:var(--space-4);">
+    ← Back to Event
+  </a>
+
+  <div class="card" style="padding:var(--space-5);">
+    <h1 style="font-size:var(--text-xl);font-weight:700;margin-bottom:var(--space-1);">Registrations</h1>
+    <p style="font-size:var(--text-sm);color:var(--color-text-muted);margin-bottom:var(--space-5);">{{ event.title }}</p>
+
+    {% if pagination and pagination.items %}
+    <table style="width:100%;font-size:var(--text-sm);border-collapse:collapse;">
+      <thead>
+        <tr style="border-bottom:2px solid var(--color-border);">
+          <th style="padding:var(--space-2) var(--space-3) var(--space-2) 0;text-align:left;color:var(--color-text-muted);">Registrant</th>
+          <th style="padding:var(--space-2) var(--space-3);text-align:left;color:var(--color-text-muted);">Status</th>
+          <th style="padding:var(--space-2) var(--space-3);text-align:left;color:var(--color-text-muted);">Date</th>
+          <th style="padding:var(--space-2) 0;text-align:left;color:var(--color-text-muted);">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for reg in pagination.items %}
+        <tr style="border-bottom:1px solid var(--color-border);">
+          <td style="padding:var(--space-3) var(--space-3) var(--space-3) 0;">
+            {{ reg.registrant.email if reg.registrant else '(deleted user)' }}
+          </td>
+          <td style="padding:var(--space-3);">
+            <span class="badge badge--{% if reg.status.value in ('REGISTERED','APPROVED') %}accent{% elif reg.status.value == 'PENDING' %}warning{% elif reg.status.value == 'REJECTED' %}danger{% else %}default{% endif %}">
+              {{ reg.status.value }}
+            </span>
+          </td>
+          <td style="padding:var(--space-3);">{{ reg.created_at.strftime('%d %b, %H:%M') }}</td>
+          <td style="padding:var(--space-3) 0;">
+            {% if reg.status.value == 'PENDING' %}
+            <form method="post" action="{{ url_for('events.approve_registration', unit_id=unit_id, event_id=event.id, reg_id=reg.id) }}" style="display:inline;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn--accent btn--sm" style="font-size:var(--text-xs);">Approve</button>
+            </form>
+            <form method="post" action="{{ url_for('events.reject_registration', unit_id=unit_id, event_id=event.id, reg_id=reg.id) }}" style="display:inline;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn--ghost btn--sm" style="font-size:var(--text-xs);color:var(--color-danger,#e53e3e);">Reject</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    {% if pagination.pages > 1 %}
+    <div style="display:flex;gap:var(--space-2);justify-content:center;margin-top:var(--space-5);">
+      {% if pagination.has_prev %}
+      <a href="{{ url_for('events.registrations', unit_id=unit_id, event_id=event.id, page=pagination.prev_num) }}" class="btn btn--ghost btn--sm">← Prev</a>
+      {% endif %}
+      <span style="font-size:var(--text-xs);color:var(--color-text-muted);padding:var(--space-2) var(--space-3);">{{ pagination.page }} / {{ pagination.pages }}</span>
+      {% if pagination.has_next %}
+      <a href="{{ url_for('events.registrations', unit_id=unit_id, event_id=event.id, page=pagination.next_num) }}" class="btn btn--ghost btn--sm">Next →</a>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    {% else %}
+    <p style="color:var(--color-text-muted);font-size:var(--text-sm);">No registrations yet.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

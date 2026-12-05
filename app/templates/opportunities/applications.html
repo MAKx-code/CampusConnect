@@ -1,0 +1,85 @@
+{% extends "app_base.html" %}
+{% block title %}Applications — {{ opp.title }}{% endblock %}
+{% block page_title %}Applications{% endblock %}
+
+{% block content %}
+<div style="max-width:900px;margin:0 auto;">
+
+  <a href="{{ url_for('opportunities.detail', unit_id=unit_id, opp_id=opp.id) }}"
+     style="display:inline-flex;align-items:center;gap:var(--space-2);font-size:var(--text-sm);color:var(--color-text-muted);text-decoration:none;margin-bottom:var(--space-4);">
+    ← Back to Opportunity
+  </a>
+
+  <div class="card" style="padding:var(--space-5);">
+    <h1 style="font-size:var(--text-xl);font-weight:700;margin-bottom:var(--space-1);">Applications</h1>
+    <p style="font-size:var(--text-sm);color:var(--color-text-muted);margin-bottom:var(--space-5);">{{ opp.title }}</p>
+
+    {% if pagination and pagination.items %}
+    <table style="width:100%;font-size:var(--text-sm);border-collapse:collapse;">
+      <thead>
+        <tr style="border-bottom:2px solid var(--color-border);">
+          <th style="padding:var(--space-2) var(--space-3) var(--space-2) 0;text-align:left;color:var(--color-text-muted);">Applicant</th>
+          <th style="padding:var(--space-2) var(--space-3);text-align:left;color:var(--color-text-muted);">Status</th>
+          <th style="padding:var(--space-2) var(--space-3);text-align:left;color:var(--color-text-muted);">Applied</th>
+          <th style="padding:var(--space-2) 0;text-align:left;color:var(--color-text-muted);">Update</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for app in pagination.items %}
+        <tr style="border-bottom:1px solid var(--color-border);">
+          <td style="padding:var(--space-3) var(--space-3) var(--space-3) 0;">
+            <div>{{ app.applicant.email if app.applicant else '(deleted)' }}</div>
+            {% if app.cover_note %}
+            <div style="font-size:var(--text-xs);color:var(--color-text-muted);margin-top:2px;">{{ app.cover_note[:80] }}{% if app.cover_note|length > 80 %}…{% endif %}</div>
+            {% endif %}
+          </td>
+          <td style="padding:var(--space-3);">
+            <span class="badge badge--{% if app.status.value == 'ACCEPTED' %}accent{% elif app.status.value in ('REJECTED','WITHDRAWN') %}danger{% elif app.status.value == 'SHORTLISTED' %}warning{% else %}default{% endif %}">
+              {{ app.status.value.replace('_', ' ') }}
+            </span>
+          </td>
+          <td style="padding:var(--space-3);">{{ app.created_at.strftime('%d %b, %H:%M') }}</td>
+          <td style="padding:var(--space-3) 0;">
+            {% if app.status.value not in ('REJECTED', 'WITHDRAWN', 'ACCEPTED') %}
+            <form method="post"
+                  action="{{ url_for('opportunities.update_application_status', unit_id=unit_id, opp_id=opp.id, app_id=app.id) }}"
+                  style="display:flex;gap:var(--space-1);flex-wrap:wrap;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              {% if app.status.value == 'SUBMITTED' %}
+              <button type="submit" name="status" value="UNDER_REVIEW" class="btn btn--ghost btn--sm" style="font-size:var(--text-xs);">Review</button>
+              <button type="submit" name="status" value="ACCEPTED" class="btn btn--accent btn--sm" style="font-size:var(--text-xs);">Accept</button>
+              <button type="submit" name="status" value="REJECTED" class="btn btn--ghost btn--sm" style="font-size:var(--text-xs);color:var(--color-danger,#e53e3e);">Reject</button>
+              {% elif app.status.value == 'UNDER_REVIEW' %}
+              <button type="submit" name="status" value="SHORTLISTED" class="btn btn--ghost btn--sm" style="font-size:var(--text-xs);">Shortlist</button>
+              <button type="submit" name="status" value="ACCEPTED" class="btn btn--accent btn--sm" style="font-size:var(--text-xs);">Accept</button>
+              <button type="submit" name="status" value="REJECTED" class="btn btn--ghost btn--sm" style="font-size:var(--text-xs);color:var(--color-danger,#e53e3e);">Reject</button>
+              {% elif app.status.value == 'SHORTLISTED' %}
+              <button type="submit" name="status" value="ACCEPTED" class="btn btn--accent btn--sm" style="font-size:var(--text-xs);">Accept</button>
+              <button type="submit" name="status" value="REJECTED" class="btn btn--ghost btn--sm" style="font-size:var(--text-xs);color:var(--color-danger,#e53e3e);">Reject</button>
+              {% endif %}
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    {% if pagination.pages > 1 %}
+    <div style="display:flex;gap:var(--space-2);justify-content:center;margin-top:var(--space-5);">
+      {% if pagination.has_prev %}
+      <a href="{{ url_for('opportunities.applications', unit_id=unit_id, opp_id=opp.id, page=pagination.prev_num) }}" class="btn btn--ghost btn--sm">← Prev</a>
+      {% endif %}
+      <span style="font-size:var(--text-xs);color:var(--color-text-muted);padding:var(--space-2) var(--space-3);">{{ pagination.page }} / {{ pagination.pages }}</span>
+      {% if pagination.has_next %}
+      <a href="{{ url_for('opportunities.applications', unit_id=unit_id, opp_id=opp.id, page=pagination.next_num) }}" class="btn btn--ghost btn--sm">Next →</a>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    {% else %}
+    <p style="color:var(--color-text-muted);font-size:var(--text-sm);">No applications yet.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

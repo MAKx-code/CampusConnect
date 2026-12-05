@@ -1,0 +1,82 @@
+{% extends "app_base.html" %}
+{% block title %}Discover Faculty — CampusConnect{% endblock %}
+{% block content %}
+<div style="max-width:900px;margin:var(--space-8) auto;padding:0 var(--space-4);">
+  <h1 style="font-size:var(--text-2xl);font-weight:700;margin-bottom:var(--space-4);">Discover Faculty</h1>
+
+  <form method="get" action="{{ url_for('discover.discover_faculty', unit_id=unit_id) }}"
+        style="display:flex;flex-wrap:wrap;gap:var(--space-3);margin-bottom:var(--space-6);">
+    <input class="form-input" type="text" name="q" value="{{ filters.q or '' }}"
+           placeholder="Search by name…" style="flex:1;min-width:160px;">
+    <input class="form-input" type="text" name="expertise" value="{{ filters.expertise or '' }}"
+           placeholder="Expertise keyword…" style="flex:1;min-width:140px;">
+    <input class="form-input" type="text" name="research" value="{{ filters.research or '' }}"
+           placeholder="Research keyword…" style="flex:1;min-width:140px;">
+    <button type="submit" class="btn btn--primary">Search</button>
+    {% if filters.q or filters.expertise or filters.research or filters.department %}
+    <a href="{{ url_for('discover.discover_faculty', unit_id=unit_id) }}" class="btn btn--ghost">Clear</a>
+    {% endif %}
+  </form>
+
+  {% if cards %}
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:var(--space-4);">
+    {% for card in cards %}
+    <div class="card" style="padding:var(--space-4);">
+      <div style="display:flex;gap:var(--space-3);align-items:center;margin-bottom:var(--space-3);">
+        {% if card.photo_filename %}
+        <img src="{{ url_for('profile.serve_photo', filename=card.photo_filename) }}"
+             alt="{{ card.display_name }}"
+             style="width:48px;height:48px;border-radius:50%;object-fit:cover;">
+        {% else %}
+        <div style="width:48px;height:48px;border-radius:50%;background:var(--color-surface);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--color-accent);">
+          {{ card.display_name[0].upper() }}
+        </div>
+        {% endif %}
+        <div>
+          <div style="font-weight:600;">{{ card.display_name }}</div>
+          {% if card.verified_designation %}
+          <div style="font-size:var(--text-xs);color:var(--color-muted);">{{ card.verified_designation }}</div>
+          {% elif card.self_reported_designation %}
+          <div style="font-size:var(--text-xs);color:var(--color-muted);">{{ card.self_reported_designation }} <em>(unverified)</em></div>
+          {% else %}
+          <div style="font-size:var(--text-xs);color:var(--color-muted);">Faculty</div>
+          {% endif %}
+        </div>
+      </div>
+      {% if card.expertise_list %}
+      <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:var(--space-2);">
+        {% for e in card.expertise_list[:3] %}
+        <span style="background:var(--color-surface);border:1px solid var(--color-border);border-radius:9999px;padding:1px 8px;font-size:11px;">{{ e }}</span>
+        {% endfor %}
+      </div>
+      {% endif %}
+      <a href="{{ url_for('profile.view_profile', unit_id=unit_id, user_uuid=card.user_id) }}"
+         class="btn btn--ghost btn--sm" style="width:100%;text-align:center;">View Profile</a>
+    </div>
+    {% endfor %}
+  </div>
+
+  {% if pagination.pages > 1 %}
+  <div style="display:flex;gap:var(--space-2);justify-content:center;margin-top:var(--space-6);">
+    {% if pagination.has_prev %}
+    <a href="{{ url_for('discover.discover_faculty', unit_id=unit_id, page=pagination.prev_num) }}"
+       class="btn btn--ghost btn--sm">← Prev</a>
+    {% endif %}
+    <span style="padding:6px 12px;font-size:var(--text-sm);color:var(--color-muted);">
+      Page {{ pagination.page }} of {{ pagination.pages }}
+    </span>
+    {% if pagination.has_next %}
+    <a href="{{ url_for('discover.discover_faculty', unit_id=unit_id, page=pagination.next_num) }}"
+       class="btn btn--ghost btn--sm">Next →</a>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {% else %}
+  <div style="text-align:center;padding:var(--space-12);color:var(--color-text-muted);">
+    <p>No faculty found. Try adjusting your filters.</p>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

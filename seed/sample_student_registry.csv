@@ -1,0 +1,11 @@
+usn,name,email,department,programme,admission_year,expected_graduation_year
+4BV22CS001,Arjun Sharma,arjun.sharma@example.edu,CSE,B.E. Computer Science,2022,2026
+4BV22CS002,Priya Nair,priya.nair@example.edu,CSE,B.E. Computer Science,2022,2026
+4BV22CS003,Rahul Verma,rahul.verma@example.edu,CSE,B.E. Computer Science,2022,2026
+4BV22EC001,Sneha Reddy,sneha.reddy@example.edu,ECE,B.E. Electronics,2022,2026
+4BV22EC002,Karthik Menon,karthik.menon@example.edu,ECE,B.E. Electronics,2022,2026
+4BV22ME001,Deepika Pillai,deepika.pillai@example.edu,ME,B.E. Mechanical,2022,2026
+4BV22IS001,Ananya Krishnan,ananya.krishnan@example.edu,ISE,B.E. Information Science,2022,2026
+4BV22IS002,Vikram Patel,vikram.patel@example.edu,ISE,B.E. Information Science,2022,2026
+4BV21CS001,Meera Joshi,meera.joshi@example.edu,CSE,B.E. Computer Science,2021,2025
+4BV21CS002,Suresh Kumar,suresh.kumar@example.edu,CSE,B.E. Computer Science,2021,2025

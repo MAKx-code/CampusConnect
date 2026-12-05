@@ -1,0 +1,61 @@
+{% extends "app_base.html" %}
+{% block title %}Faculty Approvals{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width:900px;margin:0 auto;padding:var(--space-8) var(--space-6);">
+
+  <div style="display:flex;align-items:center;gap:var(--space-4);margin-bottom:var(--space-6);">
+    <a href="{{ url_for('principal.dashboard', unit_id=unit.id) }}" style="color:var(--color-muted);">← Dashboard</a>
+    <h1 style="font-size:var(--text-2xl);font-weight:700;margin:0;">Faculty Approvals</h1>
+  </div>
+  <p style="color:var(--color-muted);margin-bottom:var(--space-8);">
+    Review and approve or reject pending faculty registrations for <strong>{{ unit.name }}</strong>.
+  </p>
+
+  {% if not pending_faculty %}
+  <div class="card" style="text-align:center;padding:var(--space-10);">
+    <p style="color:var(--color-muted);margin:0;">No pending faculty approvals.</p>
+  </div>
+  {% else %}
+  <div style="display:flex;flex-direction:column;gap:var(--space-4);">
+    {% for fac in pending_faculty %}
+    <div class="card" style="padding:var(--space-5);">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:var(--space-4);flex-wrap:wrap;">
+        <div>
+          <div style="font-weight:600;font-size:var(--text-lg);">{{ fac.display_name or fac.email }}</div>
+          <div style="color:var(--color-muted);font-size:var(--text-sm);">{{ fac.email }}</div>
+          <div style="margin-top:var(--space-2);">
+            <span class="badge badge--warning">Pending Approval</span>
+          </div>
+        </div>
+        <div style="display:flex;gap:var(--space-3);flex-wrap:wrap;">
+          <form method="post" action="{{ url_for('principal.approve_faculty', unit_id=unit.id, user_id=fac.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit" class="btn btn--primary btn--sm"
+                    onclick="return confirm('Approve this faculty member?')">
+              Approve
+            </button>
+          </form>
+          <button class="btn btn--ghost btn--sm"
+                  onclick="this.nextElementSibling.style.display='block';this.style.display='none'">
+            Reject
+          </button>
+          <form method="post"
+                action="{{ url_for('principal.reject_faculty', unit_id=unit.id, user_id=fac.id) }}"
+                style="display:none;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <input type="text" name="reason" placeholder="Reason for rejection (optional)"
+                   class="input" style="margin-bottom:var(--space-2);min-width:240px;" />
+            <div style="display:flex;gap:var(--space-2);">
+              <button type="submit" class="btn btn--danger btn--sm">Confirm Rejection</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

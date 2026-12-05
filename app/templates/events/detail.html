@@ -1,0 +1,203 @@
+{% extends "app_base.html" %}
+{% block title %}{{ event.title }} — CampusConnect{% endblock %}
+{% block page_title %}{{ event.title }}{% endblock %}
+
+{% block content %}
+<div style="max-width:800px;margin:0 auto;">
+
+  <a href="{{ url_for('events.list_events', unit_id=unit_id) }}"
+     style="display:inline-flex;align-items:center;gap:var(--space-2);font-size:var(--text-sm);color:var(--color-text-muted);text-decoration:none;margin-bottom:var(--space-4);">
+    ← Back to Events
+  </a>
+
+  <div class="card" style="padding:var(--space-6);margin-bottom:var(--space-5);">
+
+    {# Header #}
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:var(--space-5);gap:var(--space-4);">
+      <div style="flex:1;">
+        <h1 style="font-size:var(--text-2xl);font-weight:700;margin-bottom:var(--space-2);">{{ event.title }}</h1>
+        {% if event.organiser %}
+        <div style="font-size:var(--text-sm);color:var(--color-text-muted);">
+          Organised by <strong>{{ event.organiser.email }}</strong>
+        </div>
+        {% endif %}
+      </div>
+      <span class="badge badge--{% if event.status.value == 'PUBLISHED' %}accent{% elif event.status.value == 'CANCELLED' %}danger{% else %}default{% endif %}"
+            style="white-space:nowrap;">
+        {{ event.status.value }}
+      </span>
+    </div>
+
+    {# Details table #}
+    <div style="background:var(--color-surface);border-radius:var(--radius-md);padding:var(--space-4);margin-bottom:var(--space-5);">
+      <table style="font-size:var(--text-sm);border-collapse:collapse;width:100%;">
+        <tr>
+          <td style="padding:var(--space-2) var(--space-3) var(--space-2) 0;color:var(--color-text-muted);white-space:nowrap;width:40%;">📅 Date &amp; Time</td>
+          <td style="padding:var(--space-2) 0;">{{ event.event_date.strftime('%A, %d %B %Y at %H:%M UTC') }}</td>
+        </tr>
+        {% if event.venue %}
+        <tr>
+          <td style="padding:var(--space-2) var(--space-3) var(--space-2) 0;color:var(--color-text-muted);">📍 Venue</td>
+          <td style="padding:var(--space-2) 0;">{{ event.venue }}</td>
+        </tr>
+        {% endif %}
+        {% if event.is_online and event.online_link %}
+        <tr>
+          <td style="padding:var(--space-2) var(--space-3) var(--space-2) 0;color:var(--color-text-muted);">🌐 Online</td>
+          <td style="padding:var(--space-2) 0;"><a href="{{ event.online_link }}" target="_blank" rel="noopener noreferrer" style="color:var(--color-accent);">{{ event.online_link }}</a></td>
+        </tr>
+        {% endif %}
+        {% if event.registration_deadline %}
+        <tr>
+          <td style="padding:var(--space-2) var(--space-3) var(--space-2) 0;color:var(--color-text-muted);">⏰ Registration closes</td>
+          <td style="padding:var(--space-2) 0;">
+            {{ event.registration_deadline.strftime('%d %b %Y, %H:%M UTC') }}
+            {% if reg_deadline_expired %}
+            <span style="color:var(--color-danger,#e53e3e);font-size:var(--text-xs);margin-left:var(--space-2);">(Closed)</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endif %}
+        {% if event.capacity %}
+        <tr>
+          <td style="padding:var(--space-2) var(--space-3) var(--space-2) 0;color:var(--color-text-muted);">👥 Capacity</td>
+          <td style="padding:var(--space-2) 0;">{{ reg_count }} / {{ event.capacity }} registered</td>
+        </tr>
+        {% endif %}
+        {% if event.eligibility %}
+        <tr>
+          <td style="padding:var(--space-2) var(--space-3) var(--space-2) 0;color:var(--color-text-muted);">✅ Eligibility</td>
+          <td style="padding:var(--space-2) 0;">{{ event.eligibility }}</td>
+        </tr>
+        {% endif %}
+        <tr>
+          <td style="padding:var(--space-2) var(--space-3) var(--space-2) 0;color:var(--color-text-muted);">📋 Registration</td>
+          <td style="padding:var(--space-2) 0;">
+            {% if event.registration_mode and event.registration_mode.value == 'APPROVAL' %}
+            Approval required
+            {% else %}
+            Direct registration
+            {% endif %}
+          </td>
+        </tr>
+      </table>
+    </div>
+
+    {# Description #}
+    {% if event.description %}
+    <div style="white-space:pre-wrap;line-height:1.75;margin-bottom:var(--space-5);font-size:var(--text-sm);">{{ event.description }}</div>
+    {% endif %}
+
+    {# Registration action #}
+    {% if event.status.value == 'PUBLISHED' %}
+    <div style="border-top:1px solid var(--color-border);padding-top:var(--space-5);">
+
+      {% if user_registration and user_registration.status.value == 'REJECTED' %}
+        {# Organiser rejected — block re-registration, show clear message #}
+        <div class="alert alert--danger" style="margin-bottom:var(--space-3);">
+          ❌ Your registration request was declined by the organiser.
+          Contact the organiser if you believe this was in error.
+        </div>
+
+      {% elif user_registration and user_registration.status.value not in ('CANCELLED', 'REJECTED') %}
+        {# Already registered (REGISTERED / PENDING / APPROVED) #}
+        <div class="alert alert--success" style="margin-bottom:var(--space-3);">
+          {% if user_registration.status.value == 'REGISTERED' %}
+            ✅ You are registered for this event.
+          {% elif user_registration.status.value == 'PENDING' %}
+            ⏳ Your registration is pending organiser approval.
+          {% elif user_registration.status.value == 'APPROVED' %}
+            ✅ Your registration has been approved.
+          {% endif %}
+        </div>
+        <form method="post" action="{{ url_for('events.unregister', unit_id=unit_id, event_id=event.id) }}"
+              onsubmit="return confirm('Cancel your registration?');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn--ghost btn--sm" style="color:var(--color-danger,#e53e3e);">
+            Cancel Registration
+          </button>
+        </form>
+
+      {% elif event.registration_link %}
+        {# External registration URL #}
+        <a href="{{ event.registration_link }}" target="_blank" rel="noopener noreferrer"
+           class="btn btn--primary btn--sm">
+          Register at External Site →
+        </a>
+        <p style="font-size:var(--text-xs);color:var(--color-text-muted);margin-top:var(--space-2);">
+          This event uses an external registration system.
+        </p>
+
+      {% elif reg_deadline_expired %}
+        <p style="color:var(--color-text-muted);font-size:var(--text-sm);">Registration has closed for this event.</p>
+
+      {% elif event.capacity and reg_count >= event.capacity %}
+        <p style="color:var(--color-text-muted);font-size:var(--text-sm);">This event has reached its capacity.</p>
+
+      {% else %}
+        {# In-app registration #}
+        <form method="post" action="{{ url_for('events.register', unit_id=unit_id, event_id=event.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn--primary btn--sm">
+            {% if event.registration_mode and event.registration_mode.value == 'APPROVAL' %}
+              Request Registration
+            {% else %}
+              Register Now
+            {% endif %}
+          </button>
+        </form>
+      {% endif %}
+
+    </div>
+    {% elif event.status.value == 'CANCELLED' %}
+    <div class="alert alert--danger">This event has been cancelled.</div>
+    {% endif %}
+
+    {# Organiser management section #}
+    {% if can_edit and event.status.value not in ('CANCELLED', 'COMPLETED') %}
+    <div style="margin-top:var(--space-6);padding-top:var(--space-4);border-top:1px solid var(--color-border);">
+      <h3 style="font-size:var(--text-sm);font-weight:600;margin-bottom:var(--space-3);color:var(--color-text-muted);">Event Management</h3>
+      <div style="display:flex;gap:var(--space-3);flex-wrap:wrap;margin-bottom:var(--space-4);">
+        <a href="{{ url_for('events.registrations', unit_id=unit_id, event_id=event.id) }}"
+           class="btn btn--ghost btn--sm">
+          👥 View Registrations ({{ reg_count }})
+        </a>
+        <form method="post" action="{{ url_for('events.cancel', unit_id=unit_id, event_id=event.id) }}"
+              onsubmit="return confirm('Cancel this event? This cannot be undone.');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn--ghost btn--sm" style="color:var(--color-danger,#e53e3e);">Cancel Event</button>
+        </form>
+      </div>
+
+      {# Edit form #}
+      <details>
+        <summary class="btn btn--ghost btn--sm" style="cursor:pointer;list-style:none;">✏️ Edit Event</summary>
+        <form method="post" action="{{ url_for('events.edit', unit_id=unit_id, event_id=event.id) }}"
+              style="margin-top:var(--space-4);display:grid;gap:var(--space-3);">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label style="font-size:var(--text-xs);color:var(--color-text-muted);">Title
+            <input name="title" value="{{ event.title }}"
+                   style="display:block;width:100%;background:var(--color-bg);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-2);color:var(--color-text);margin-top:4px;">
+          </label>
+          <label style="font-size:var(--text-xs);color:var(--color-text-muted);">Description
+            <textarea name="description" rows="4"
+                      style="display:block;width:100%;background:var(--color-bg);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-2);color:var(--color-text);resize:vertical;margin-top:4px;">{{ event.description or '' }}</textarea>
+          </label>
+          <label style="font-size:var(--text-xs);color:var(--color-text-muted);">Venue
+            <input name="venue" value="{{ event.venue or '' }}"
+                   style="display:block;width:100%;background:var(--color-bg);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-2);color:var(--color-text);margin-top:4px;">
+          </label>
+          <label style="font-size:var(--text-xs);color:var(--color-text-muted);">Event Date
+            <input type="datetime-local" name="event_date" value="{{ event.event_date.strftime('%Y-%m-%dT%H:%M') }}"
+                   style="display:block;background:var(--color-bg);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-2);color:var(--color-text);margin-top:4px;">
+          </label>
+          <button class="btn btn--primary btn--sm" style="justify-self:start;">Save Changes</button>
+        </form>
+      </details>
+    </div>
+    {% endif %}
+
+  </div>
+
+</div>
+{% endblock %}

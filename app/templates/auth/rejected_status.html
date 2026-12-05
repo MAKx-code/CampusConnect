@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Registration Not Approved — CampusConnect{% endblock %}
+
+{% block content %}
+<section style="min-height:80vh;display:flex;align-items:center;justify-content:center;padding:var(--space-8) var(--space-4);">
+  <div style="width:100%;max-width:520px;text-align:center;">
+    <div style="font-size:3rem;margin-bottom:var(--space-5);">ℹ️</div>
+    <h1 style="font-size:clamp(1.4rem,4vw,1.8rem);font-weight:800;color:var(--color-text);margin-bottom:var(--space-3);">Registration not approved</h1>
+    <p style="color:var(--color-text-muted);font-size:var(--text-sm);line-height:var(--line-height-relaxed);max-width:420px;margin:0 auto var(--space-6);">
+      We were unable to approve your registration at this time. If you believe this is an error, please contact support for assistance.
+    </p>
+    <a href="/support" class="btn btn--ghost btn--sm">Contact Support</a>
+    <div style="margin-top:var(--space-4);">
+      <form method="post" action="{{ url_for('auth.logout') }}" style="display:inline;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" style="background:none;border:none;font-size:var(--text-sm);color:var(--color-text-muted);cursor:pointer;text-decoration:none;padding:0;">Sign out</button>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}

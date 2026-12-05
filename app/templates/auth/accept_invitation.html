@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Accept Invitation{% endblock %}
+
+{% block content %}
+<div style="min-height:80vh;display:flex;align-items:center;justify-content:center;padding:var(--space-6);">
+  <div class="card" style="width:100%;max-width:480px;padding:var(--space-8);">
+
+    <div style="text-align:center;margin-bottom:var(--space-6);">
+      <div style="width:56px;height:56px;border-radius:50%;background:var(--color-emerald-500-alpha);display:inline-flex;align-items:center;justify-content:center;font-size:1.8rem;margin-bottom:var(--space-4);">✉</div>
+      <h1 style="font-size:var(--text-2xl);font-weight:700;margin:0;">Role Invitation</h1>
+    </div>
+
+    {% if error %}
+    <div class="alert alert--danger" role="alert">{{ error }}</div>
+    {% elif invitation %}
+    <div class="alert alert--info" style="margin-bottom:var(--space-5);">
+      <strong>{{ invitation.role or 'PRINCIPAL' }}</strong> invitation for
+      <strong>{{ invitation.invitee_email }}</strong>
+      {% if invitation.department %}at {{ invitation.department.name }}{% endif %}.
+    </div>
+
+    {% if not current_user.is_authenticated %}
+    <p style="color:var(--color-muted);margin-bottom:var(--space-5);">
+      You must be logged in with the account for <strong>{{ invitation.invitee_email }}</strong>
+      to accept this invitation.
+    </p>
+    <a href="{{ url_for('auth.login', next=request.path) }}" class="btn btn--primary" style="width:100%;">Log in to Accept</a>
+    {% else %}
+    <p style="color:var(--color-muted);margin-bottom:var(--space-5);">
+      Accepting this invitation will grant you the
+      <strong>{{ invitation.role or 'PRINCIPAL' }}</strong> role
+      at <strong>{{ invitation.unit.name if invitation.unit else 'this campus' }}</strong>.
+    </p>
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <button type="submit" class="btn btn--primary" style="width:100%;">Accept Invitation</button>
+    </form>
+    {% endif %}
+    {% endif %}
+
+  </div>
+</div>
+{% endblock %}

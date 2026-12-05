@@ -1,0 +1,16 @@
+Flask==3.0.3
+Flask-SQLAlchemy==3.1.1
+Flask-Migrate==4.0.7
+Flask-Login==0.6.3
+Flask-Mail==0.10.0
+Flask-Limiter==3.8.0
+Flask-WTF==1.2.1
+python-dotenv==1.0.1
+argon2-cffi==23.1.0
+Werkzeug==3.0.3
+SQLAlchemy==2.0.31
+alembic==1.13.2
+email-validator==2.2.0
+WTForms==3.1.2
+limits==3.13.0
+Pillow>=10.0.0

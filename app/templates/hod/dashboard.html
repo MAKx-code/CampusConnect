@@ -1,0 +1,63 @@
+{% extends "app_base.html" %}
+{% block title %}HOD Dashboard — {{ dept.name }}{% endblock %}
+{% block page_title %}HOD Dashboard{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width:1100px;margin:0 auto;padding:var(--space-8) var(--space-6);">
+
+  <header style="margin-bottom:var(--space-8);">
+    <div style="display:flex;align-items:center;gap:var(--space-3);margin-bottom:var(--space-2);">
+      <div style="width:10px;height:10px;border-radius:50%;background:var(--color-emerald-500);"></div>
+      <span style="color:var(--color-muted);font-size:var(--text-sm);">HOD Dashboard</span>
+    </div>
+    <h1 style="font-size:var(--text-3xl);font-weight:700;margin:0;">{{ dept.name }}</h1>
+    <p style="color:var(--color-muted);margin-top:var(--space-2);">{{ unit.name }}</p>
+  </header>
+
+  <!-- Stats -->
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:var(--space-4);margin-bottom:var(--space-8);">
+    <div class="card" style="text-align:center;padding:var(--space-5);">
+      <div style="font-size:var(--text-3xl);font-weight:700;color:var(--color-emerald-400);">{{ student_count }}</div>
+      <div style="color:var(--color-muted);font-size:var(--text-sm);margin-top:var(--space-1);">Students</div>
+    </div>
+    <div class="card" style="text-align:center;padding:var(--space-5);">
+      <div style="font-size:var(--text-3xl);font-weight:700;color:var(--color-emerald-400);">{{ faculty_count }}</div>
+      <div style="color:var(--color-muted);font-size:var(--text-sm);margin-top:var(--space-1);">Faculty</div>
+    </div>
+    <div class="card" style="text-align:center;padding:var(--space-5);">
+      <div style="font-size:var(--text-3xl);font-weight:700;color:{% if pending_faculty %}var(--color-warning){% else %}var(--color-emerald-400){% endif %};">{{ pending_faculty|length }}</div>
+      <div style="color:var(--color-muted);font-size:var(--text-sm);margin-top:var(--space-1);">Pending Faculty</div>
+    </div>
+  </div>
+
+  <!-- Quick actions -->
+  <div class="card" style="margin-bottom:var(--space-6);padding:var(--space-6);">
+    <h2 style="font-size:var(--text-xl);margin-bottom:var(--space-4);">Quick Actions</h2>
+    <div style="display:flex;flex-wrap:wrap;gap:var(--space-3);">
+      <a href="{{ url_for('hod.registry', unit_id=unit.id, dept_id=dept.id) }}" class="btn btn--ghost btn--sm">Student Registry</a>
+      <a href="{{ url_for('hod.faculty_list', unit_id=unit.id, dept_id=dept.id) }}" class="btn btn--ghost btn--sm">
+        Faculty
+        {% if pending_faculty %}<span style="background:var(--color-warning);border-radius:999px;padding:1px 7px;font-size:var(--text-xs);margin-left:4px;color:#000;">{{ pending_faculty|length }}</span>{% endif %}
+      </a>
+      <a href="{{ url_for('hod.announcements', unit_id=unit.id, dept_id=dept.id) }}" class="btn btn--ghost btn--sm">Announcements</a>
+      <a href="{{ url_for('hod.audit_log', unit_id=unit.id, dept_id=dept.id) }}" class="btn btn--ghost btn--sm">Audit Log</a>
+    </div>
+  </div>
+
+  <!-- Recent audit -->
+  {% if recent_audit %}
+  <div class="card" style="padding:var(--space-6);">
+    <h2 style="font-size:var(--text-xl);margin-bottom:var(--space-4);">Recent Activity</h2>
+    <ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--space-3);">
+      {% for log in recent_audit %}
+      <li style="display:flex;gap:var(--space-3);padding-bottom:var(--space-3);border-bottom:1px solid var(--color-border-subtle);">
+        <div style="flex:1;"><span style="font-weight:500;">{{ log.action }}</span></div>
+        <div style="color:var(--color-muted);font-size:var(--text-xs);white-space:nowrap;">{{ log.created_at.strftime('%d %b %H:%M') }}</div>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

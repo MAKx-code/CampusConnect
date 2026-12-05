@@ -1,0 +1,209 @@
+{% extends "app_base.html" %}
+{% block title %}Dashboard — CampusConnect{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div style="max-width:1100px;margin:0 auto;">
+
+  {# ── Header ─────────────────────────────────────────────────────── #}
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--space-6);flex-wrap:wrap;gap:var(--space-3);">
+    <div>
+      <h1 style="font-size:var(--text-2xl);font-weight:700;margin-bottom:var(--space-1);">Welcome back</h1>
+      <p style="color:var(--color-text-muted);font-size:var(--text-sm);">Here's what's happening in your campus community.</p>
+    </div>
+    <a href="{{ url_for('feed.feed', unit_id=unit_id) }}" class="btn btn--primary btn--sm">
+      📰 Open Campus Feed
+    </a>
+  </div>
+
+  {# ── Stats row ───────────────────────────────────────────────────── #}
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:var(--space-4);margin-bottom:var(--space-6);">
+
+    <a href="{{ url_for('notifications.notification_list') }}" class="card" style="padding:var(--space-5);text-decoration:none;display:block;">
+      <div style="font-size:1.5rem;margin-bottom:var(--space-2);" aria-hidden="true">🔔</div>
+      <div id="dash-notif-count" style="font-size:var(--text-2xl);font-weight:700;color:{% if unread_notif_count > 0 %}var(--color-accent){% else %}var(--color-text){% endif %};">
+        {{ unread_notif_count }}
+      </div>
+      <div style="font-size:var(--text-xs);color:var(--color-text-muted);margin-top:var(--space-1);">Unread notifications</div>
+    </a>
+
+    <a href="{{ url_for('messages.conversation_list', unit_id=unit_id) }}" class="card" style="padding:var(--space-5);text-decoration:none;display:block;">
+      <div style="font-size:1.5rem;margin-bottom:var(--space-2);" aria-hidden="true">💬</div>
+      <div id="dash-msg-count" style="font-size:var(--text-2xl);font-weight:700;color:{% if unread_msg_count > 0 %}var(--color-accent){% else %}var(--color-text){% endif %};">
+        {{ unread_msg_count }}
+      </div>
+      <div style="font-size:var(--text-xs);color:var(--color-text-muted);margin-top:var(--space-1);">Unread messages</div>
+    </a>
+
+    <a href="{{ url_for('connect.connections_dashboard', unit_id=unit_id) }}" class="card" style="padding:var(--space-5);text-decoration:none;display:block;">
+      <div style="font-size:1.5rem;margin-bottom:var(--space-2);" aria-hidden="true">🤝</div>
+      <div style="font-size:var(--text-2xl);font-weight:700;color:var(--color-text);">{{ connections_count }}</div>
+      <div style="font-size:var(--text-xs);color:var(--color-text-muted);margin-top:var(--space-1);">
+        Connections{% if pending_requests > 0 %} · <span style="color:var(--color-accent);">{{ pending_requests }} pending</span>{% endif %}
+      </div>
+    </a>
+
+    <a href="{{ url_for('teams.dashboard', unit_id=unit_id) }}" class="card" style="padding:var(--space-5);text-decoration:none;display:block;">
+      <div style="font-size:1.5rem;margin-bottom:var(--space-2);" aria-hidden="true">🏆</div>
+      <div style="font-size:var(--text-2xl);font-weight:700;color:var(--color-text);">{{ user_teams|length }}</div>
+      <div style="font-size:var(--text-xs);color:var(--color-text-muted);margin-top:var(--space-1);">My teams</div>
+    </a>
+
+  </div>
+
+  {# ── Main 2-col layout ───────────────────────────────────────────── #}
+  <div style="display:grid;grid-template-columns:1fr 340px;gap:var(--space-6);">
+
+    {# Left column #}
+    <div>
+
+      {# Upcoming events #}
+      <div class="card" style="padding:var(--space-5);margin-bottom:var(--space-5);">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--space-4);">
+          <h2 style="font-size:var(--text-base);font-weight:700;">📅 Upcoming Events</h2>
+          <a href="{{ url_for('events.list_events', unit_id=unit_id) }}" style="font-size:var(--text-xs);color:var(--color-accent);">View all</a>
+        </div>
+        {% if upcoming_events %}
+          {% for event in upcoming_events %}
+          <a href="{{ url_for('events.detail', unit_id=unit_id, event_id=event.id) }}"
+             style="display:block;padding:var(--space-3) 0;border-bottom:1px solid var(--color-border);text-decoration:none;{% if loop.last %}border-bottom:none;{% endif %}">
+            <div style="font-size:var(--text-sm);font-weight:600;color:var(--color-text);">{{ event.title }}</div>
+            <div style="font-size:var(--text-xs);color:var(--color-text-muted);margin-top:var(--space-1);">
+              📍 {{ event.venue or 'TBA' }} &nbsp;·&nbsp; 
+              {% set ed = utc_aware(event.event_date) %}
+              {{ ed.strftime('%d %b %Y, %H:%M') }}
+            </div>
+          </a>
+          {% endfor %}
+        {% else %}
+          <p style="font-size:var(--text-sm);color:var(--color-text-muted);">No upcoming events right now.</p>
+        {% endif %}
+      </div>
+
+      {# Recent announcements #}
+      <div class="card" style="padding:var(--space-5);margin-bottom:var(--space-5);">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--space-4);">
+          <h2 style="font-size:var(--text-base);font-weight:700;">📢 Recent Announcements</h2>
+          <a href="{{ url_for('announcements.list_announcements', unit_id=unit_id) }}" style="font-size:var(--text-xs);color:var(--color-accent);">View all</a>
+        </div>
+        {% if recent_announcements %}
+          {% for ann in recent_announcements %}
+          <a href="{{ url_for('announcements.detail', unit_id=unit_id, ann_id=ann.id) }}"
+             style="display:block;padding:var(--space-3) 0;border-bottom:1px solid var(--color-border);text-decoration:none;{% if loop.last %}border-bottom:none;{% endif %}">
+            <div style="font-size:var(--text-sm);font-weight:600;color:var(--color-text);">{{ ann.title }}</div>
+            <div style="font-size:var(--text-xs);color:var(--color-text-muted);margin-top:var(--space-1);">
+              {{ ann.published_at.strftime('%d %b %Y') }}
+            </div>
+          </a>
+          {% endfor %}
+        {% else %}
+          <p style="font-size:var(--text-sm);color:var(--color-text-muted);">No recent announcements.</p>
+        {% endif %}
+      </div>
+
+      {# My teams #}
+      {% if user_teams %}
+      <div class="card" style="padding:var(--space-5);margin-bottom:var(--space-5);">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--space-4);">
+          <h2 style="font-size:var(--text-base);font-weight:700;">🏆 My Teams</h2>
+          <a href="{{ url_for('teams.dashboard', unit_id=unit_id) }}" style="font-size:var(--text-xs);color:var(--color-accent);">View all</a>
+        </div>
+        {% for team in user_teams %}
+        <a href="{{ url_for('teams.team_detail', unit_id=unit_id, team_id=team.id) }}"
+           style="display:block;padding:var(--space-3) 0;border-bottom:1px solid var(--color-border);text-decoration:none;{% if loop.last %}border-bottom:none;{% endif %}">
+          <div style="font-size:var(--text-sm);font-weight:600;color:var(--color-text);">{{ team.name }}</div>
+          <div style="font-size:var(--text-xs);color:var(--color-text-muted);margin-top:var(--space-1);">
+            <span class="badge badge--{{ 'accent' if team.recruitment_status.value == 'OPEN' else 'default' }}" style="font-size:var(--text-xs);">
+              {{ team.recruitment_status.value }}
+            </span>
+          </div>
+        </a>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+    </div>
+
+    {# Right column #}
+    <div>
+
+      {# Quick actions #}
+      <div class="card" style="padding:var(--space-5);margin-bottom:var(--space-5);">
+        <h2 style="font-size:var(--text-base);font-weight:700;margin-bottom:var(--space-4);">Quick Actions</h2>
+        <div style="display:flex;flex-direction:column;gap:var(--space-2);">
+          <a href="{{ url_for('feed.feed', unit_id=unit_id) }}" class="btn btn--ghost btn--sm" style="justify-content:flex-start;">📰 Campus Feed</a>
+          <a href="{{ url_for('discover.discover_students', unit_id=unit_id) }}" class="btn btn--ghost btn--sm" style="justify-content:flex-start;">🔍 Discover People</a>
+          <a href="{{ url_for('opportunities.list_opportunities', unit_id=unit_id) }}" class="btn btn--ghost btn--sm" style="justify-content:flex-start;">🎯 Opportunities</a>
+          <a href="{{ url_for('profile.profile_me') }}" class="btn btn--ghost btn--sm" style="justify-content:flex-start;">👤 My Profile</a>
+          {% if is_faculty or is_hod or is_principal %}
+          <a href="{{ url_for('mentorship.dashboard', unit_id=unit_id) }}" class="btn btn--ghost btn--sm" style="justify-content:flex-start;">🧑‍🏫 Mentorship</a>
+          {% endif %}
+        </div>
+      </div>
+
+      {# Admin panel for HOD/Principal #}
+      {% if is_hod or is_principal %}
+      <div class="card" style="padding:var(--space-5);margin-bottom:var(--space-5);border-color:rgba(16,185,129,0.3);">
+        <h2 style="font-size:var(--text-base);font-weight:700;margin-bottom:var(--space-4);">🔧 Administration</h2>
+        {% if pending_faculty_count > 0 %}
+        <div class="alert alert--info" style="margin-bottom:var(--space-3);font-size:var(--text-xs);">
+          {{ pending_faculty_count }} faculty approval{{ 's' if pending_faculty_count != 1 else '' }} pending
+        </div>
+        {% endif %}
+        <div style="display:flex;flex-direction:column;gap:var(--space-2);">
+          {% if is_principal %}
+          <a href="{{ url_for('principal.dashboard', unit_id=unit_id) }}" class="btn btn--ghost btn--sm" style="justify-content:flex-start;">
+            🏫 Principal Dashboard
+          </a>
+          {% endif %}
+          {% if is_hod %}
+          {# HOD needs dept_id — link to principal dashboard for now if no dept_id #}
+          <a href="{{ url_for('principal.dashboard', unit_id=unit_id) if is_principal else '#' }}" class="btn btn--ghost btn--sm" style="justify-content:flex-start;">
+            📋 Department Management
+          </a>
+          {% endif %}
+          <a href="{{ url_for('moderation.report_list', unit_id=unit_id) }}" class="btn btn--ghost btn--sm" style="justify-content:flex-start;">
+            🚨 Moderation Queue
+          </a>
+        </div>
+      </div>
+      {% endif %}
+
+      {# Recent notifications preview #}
+      {% if recent_notifications %}
+      <div class="card" style="padding:var(--space-5);">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--space-3);">
+          <h2 style="font-size:var(--text-base);font-weight:700;">Recent Alerts</h2>
+          <a href="{{ url_for('notifications.notification_list') }}" style="font-size:var(--text-xs);color:var(--color-accent);">View all</a>
+        </div>
+        {% for n in recent_notifications %}
+        <div style="padding:var(--space-2) 0;border-bottom:1px solid var(--color-border);{% if loop.last %}border-bottom:none;{% endif %}">
+          <div style="font-size:var(--text-xs);color:var(--color-text);">{{ n.message[:60] }}{% if n.message|length > 60 %}…{% endif %}</div>
+          <div style="font-size:var(--text-xs);color:var(--color-text-muted);margin-top:2px;">{{ n.created_at.strftime('%d %b, %H:%M') }}</div>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+    </div>
+
+  </div>
+
+</div>
+
+<style>
+  @media (max-width: 768px) {
+    div[style*="grid-template-columns:1fr 340px"] {
+      grid-template-columns: 1fr !important;
+    }
+    div[style*="grid-template-columns:repeat(auto-fit"] {
+      grid-template-columns: repeat(2, 1fr) !important;
+    }
+  }
+  @media (max-width: 480px) {
+    div[style*="grid-template-columns:repeat(2"] {
+      grid-template-columns: 1fr !important;
+    }
+  }
+</style>
+{% endblock %}

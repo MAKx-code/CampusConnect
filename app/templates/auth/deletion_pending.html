@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Account Deletion — Not Available{% endblock %}
+
+{% block content %}
+<div style="min-height:80vh;display:flex;align-items:center;justify-content:center;padding:var(--space-6);">
+  <div class="card" style="width:100%;max-width:480px;padding:var(--space-8);text-align:center;">
+
+    <div style="width:56px;height:56px;border-radius:50%;background:rgba(113,113,122,0.15);display:inline-flex;align-items:center;justify-content:center;font-size:1.8rem;margin-bottom:var(--space-4);">🔒</div>
+    <h1 style="font-size:var(--text-2xl);font-weight:700;margin-bottom:var(--space-3);">Permanent Deletion Not Yet Available</h1>
+
+    <p style="color:var(--color-muted);margin-bottom:var(--space-5);">
+      Permanent account deletion is a planned feature that has been deferred
+      pending institutional data-retention policy approval. It is not available
+      in the current release.
+    </p>
+
+    <p style="color:var(--color-muted);font-size:var(--text-sm);margin-bottom:var(--space-5);">
+      If you have a concern about your account or data, please contact support.
+    </p>
+
+    <a href="{{ url_for('auth.dashboard_redirect') }}" class="btn btn--primary" style="width:100%;margin-bottom:var(--space-3);">
+      Return to Dashboard
+    </a>
+    <a href="{{ url_for('public.landing') }}" class="btn btn--ghost" style="width:100%;text-align:center;">
+      Go to Home
+    </a>
+
+  </div>
+</div>
+{% endblock %}

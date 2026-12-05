@@ -1,0 +1,176 @@
+{% extends "app_base.html" %}
+{% block title %}Messages — CampusConnect{% endblock %}
+{% block page_title %}Messages{% endblock %}
+{% block content %}
+<div style="max-width:760px;margin:var(--space-8) auto;padding:0 var(--space-4);">
+
+  {# ── Header ─────────────────────────────────────────────────────────────── #}
+  <div style="display:flex;align-items:center;gap:var(--space-4);margin-bottom:var(--space-4);flex-wrap:wrap;">
+    <h1 style="font-size:var(--text-2xl);font-weight:700;margin:0;">
+      Messages
+      {% if unread_total > 0 %}
+      <span style="font-size:var(--text-sm);background:var(--color-accent);color:#fff;padding:2px 8px;border-radius:999px;vertical-align:middle;">{{ unread_total }}</span>
+      {% endif %}
+    </h1>
+  </div>
+
+  {# ── People search ──────────────────────────────────────────────────────── #}
+  <div style="margin-bottom:var(--space-6);">
+    <form method="get" action="" style="display:flex;gap:var(--space-3);">
+      <input type="search" name="q" value="{{ q or '' }}"
+             placeholder="Search people to message…"
+             autocomplete="off"
+             style="flex:1;background:var(--color-bg);border:1px solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-2) var(--space-3);color:var(--color-text);font-size:var(--text-sm);">
+      <button type="submit" class="btn btn--primary btn--sm">Search</button>
+      {% if q %}
+      <a href="{{ request.path }}" class="btn btn--ghost btn--sm">Clear</a>
+      {% endif %}
+    </form>
+
+    {% if q %}
+    <div style="margin-top:var(--space-4);">
+
+      {% if people %}
+        {# Truncation notice when results exceed one page #}
+        {% if students_has_more or faculty_has_more %}
+        <p style="font-size:var(--text-xs);color:var(--color-text-muted);margin-bottom:var(--space-3);">
+          Showing up to 20 student and 20 faculty results — refine your search to find more.
+        </p>
+        {% endif %}
+
+        {% for item in people %}
+        <div class="card" style="display:flex;align-items:center;gap:var(--space-4);padding:var(--space-3) var(--space-4);margin-bottom:var(--space-2);">
+          {# Avatar #}
+          {% if item.card.photo_filename %}
+          <img src="{{ url_for('profile.serve_photo', filename=item.card.photo_filename) }}"
+               alt="{{ item.card.display_name }}"
+               style="width:40px;height:40px;border-radius:50%;object-fit:cover;flex-shrink:0;">
+          {% else %}
+          <div style="width:40px;height:40px;border-radius:50%;background:var(--color-surface);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--color-accent);flex-shrink:0;font-size:var(--text-base);">
+            {{ (item.card.display_name or '?')[0].upper() }}
+          </div>
+          {% endif %}
+
+          {# Name + role #}
+          <div style="flex:1;min-width:0;">
+            <div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+              {{ item.card.display_name }}
+            </div>
+            <div style="font-size:var(--text-xs);color:var(--color-text-muted);">
+              {% if item.card.profile_type == 'faculty' %}Faculty{% else %}Student{% endif %}
+            </div>
+          </div>
+
+          {# Action #}
+          <div style="flex-shrink:0;">
+            {% if item.action == 'message' %}
+              <a href="{{ url_for('messages.conversation_with', unit_id=unit_id, peer_id=item.card.user_id) }}"
+                 class="btn btn--primary btn--sm">Message</a>
+
+            {% elif item.action == 'pending_sent' %}
+              <span class="btn btn--ghost btn--sm" style="cursor:default;opacity:0.6;">Request Pending</span>
+
+            {% elif item.action == 'pending_received' %}
+              <form method="POST"
+                    action="{{ url_for('connect.accept_request', unit_id=unit_id, conn_id=item.conn.id) }}"
+                    style="display:inline;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn--primary btn--sm">Accept</button>
+              </form>
+
+            {% elif item.action == 'connect' %}
+              <form method="POST"
+                    action="{{ url_for('connect.send_request', unit_id=unit_id, target_id=item.card.user_id) }}"
+                    style="display:inline;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn--ghost btn--sm">Connect</button>
+              </form>
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+
+      {% else %}
+        <p style="color:var(--color-text-muted);padding:var(--space-4) 0;">
+          No people found matching <strong>{{ q }}</strong>.
+        </p>
+      {% endif %}
+
+    </div>
+    {% else %}
+    <p style="font-size:var(--text-sm);color:var(--color-text-muted);margin-top:var(--space-2);">
+      Search for people by name to find connections and start messaging.
+    </p>
+    {% endif %}
+  </div>
+
+  {# ── Conversation list ───────────────────────────────────────────────────── #}
+  <div style="margin-bottom:var(--space-3);">
+    <h2 style="font-size:var(--text-base);font-weight:600;color:var(--color-text-muted);margin:0 0 var(--space-3) 0;text-transform:uppercase;letter-spacing:0.05em;">
+      Conversations
+    </h2>
+    {% if conversations %}
+    <div style="margin-bottom:var(--space-3);">
+      <input type="search" id="msg-search" placeholder="Filter conversations…"
+             autocomplete="off"
+             style="width:100%;background:var(--color-bg);border:1px solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-2) var(--space-3);color:var(--color-text);font-size:var(--text-sm);">
+    </div>
+    {% endif %}
+  </div>
+
+  <div id="conv-list">
+  {% if conversations %}
+    {% for item in conversations %}
+    <a href="{{ url_for('messages.thread_by_id', unit_id=unit_id, conv_id=item.conv.id) }}"
+       class="conv-item"
+       data-peer="{{ item.peer_name|lower }}"
+       style="text-decoration:none;color:inherit;display:block;">
+      <div class="card" style="margin-bottom:var(--space-3);display:flex;align-items:center;gap:var(--space-4);{% if item.unread %}border-left:3px solid var(--color-accent);{% endif %}">
+        <div style="flex:1;min-width:0;">
+          <strong style="{% if item.unread %}color:var(--color-accent);{% endif %}">{{ item.peer_name }}</strong>
+          {% if item.last_msg %}
+          <p style="font-size:var(--text-sm);color:var(--color-text-muted);margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:400px;">
+            {% if item.last_msg.is_deleted %}<em>(message deleted)</em>{% else %}{{ item.last_msg.body[:80] }}{% endif %}
+          </p>
+          {% endif %}
+        </div>
+        {% if item.unread %}
+        <span style="background:var(--color-accent);color:#fff;font-size:var(--text-xs);padding:2px 7px;border-radius:999px;flex-shrink:0;">{{ item.unread }}</span>
+        {% endif %}
+      </div>
+    </a>
+    {% endfor %}
+  {% else %}
+    {% if not q %}
+    <p style="color:var(--color-text-muted);">No conversations yet. Connect with someone and start a conversation.</p>
+    {% endif %}
+  {% endif %}
+  </div>
+
+  <div id="no-results" style="display:none;color:var(--color-text-muted);text-align:center;padding:var(--space-8);">
+    No conversations match your filter.
+  </div>
+
+</div>
+
+<script>
+(function () {
+  var input = document.getElementById('msg-search');
+  if (!input) return;
+  var items = document.querySelectorAll('.conv-item');
+  var noResults = document.getElementById('no-results');
+
+  input.addEventListener('input', function () {
+    var q = this.value.trim().toLowerCase();
+    var anyVisible = false;
+    items.forEach(function (el) {
+      var peer = el.dataset.peer || '';
+      var visible = !q || peer.includes(q);
+      el.style.display = visible ? '' : 'none';
+      if (visible) anyVisible = true;
+    });
+    if (noResults) noResults.style.display = anyVisible ? 'none' : 'block';
+  });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "app_base.html" %}
+{% block title %}Moderation Queue — CampusConnect{% endblock %}
+{% block content %}
+<div style="max-width:900px;margin:var(--space-8) auto;padding:0 var(--space-4);">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--space-6);">
+    <h1 style="font-size:var(--text-2xl);font-weight:700;">Moderation Queue</h1>
+    <a href="{{ url_for('moderation.all_reports', unit_id=unit_id) }}" class="btn btn--ghost btn--sm">All Reports</a>
+  </div>
+
+  {% if reports %}
+    {% for report in reports %}
+    <div class="card" style="padding:var(--space-5);margin-bottom:var(--space-4);">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+        <div>
+          <span style="font-size:var(--text-xs);font-weight:600;padding:2px 8px;border-radius:9999px;background:var(--color-surface);border:1px solid var(--color-border);">{{ report.target_type.value }}</span>
+          <span style="font-size:var(--text-xs);margin-left:var(--space-2);color:var(--color-text-muted);">{{ report.created_at.strftime('%d %b %Y, %H:%M') }}</span>
+        </div>
+        <a href="{{ url_for('moderation.report_detail', unit_id=unit_id, report_id=report.id) }}" class="btn btn--primary btn--sm">Review</a>
+      </div>
+      <p style="margin-top:var(--space-2);font-size:var(--text-sm);"><strong>Reason:</strong> {{ report.reason }}</p>
+      {% if report.details %}<p style="font-size:var(--text-sm);color:var(--color-text-muted);">{{ report.details[:200] }}</p>{% endif %}
+    </div>
+    {% endfor %}
+  {% else %}
+    <div class="card" style="padding:var(--space-8);text-align:center;color:var(--color-text-muted);">No pending reports. 🎉</div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,70 @@
+{% extends "admin/dashboard.html" %}
+{% block title %}New Institution — Admin{% endblock %}
+
+{% block content %}
+<div class="admin-layout">
+  {{ admin_nav() }}
+  <main class="admin-main">
+    <div class="admin-header">
+      <h1>Create Institution</h1>
+      <p>All fields marked * are required.</p>
+    </div>
+    <div class="card" style="max-width:680px;padding:var(--space-8);">
+      <form method="post" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-group">
+          <label class="form-label">Institution Name *</label>
+          <input type="text" name="name" value="{{ form_data.get('name','') }}" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Type *</label>
+          <select name="type" class="form-control">
+            {% for t in InstitutionType %}
+            <option value="{{ t.value }}" {{ 'selected' if form_data.get('type','INDEPENDENT_COLLEGE') == t.value }}>{{ t.value.replace('_',' ').title() }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Primary Unit Name <span style="color:var(--color-text-muted);font-weight:400;">(defaults to institution name)</span></label>
+          <input type="text" name="unit_name" value="{{ form_data.get('unit_name','') }}" class="form-control">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Academic Calendar Start Month (1–12, default 6 = June)</label>
+          <input type="number" name="academic_calendar_start_month" min="1" max="12"
+                 value="{{ form_data.get('academic_calendar_start_month','6') }}" class="form-control">
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--space-4);">
+          <div class="form-group">
+            <label class="form-label">Official Website</label>
+            <input type="url" name="official_website" value="{{ form_data.get('official_website','') }}" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Official Contact Email</label>
+            <input type="email" name="official_contact_email" value="{{ form_data.get('official_contact_email','') }}" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label">City</label>
+            <input type="text" name="city" value="{{ form_data.get('city','') }}" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label">State</label>
+            <input type="text" name="state" value="{{ form_data.get('state','') }}" class="form-control">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Address</label>
+          <textarea name="address" rows="2" class="form-control">{{ form_data.get('address','') }}</textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Admin Notes (internal only)</label>
+          <textarea name="admin_notes" rows="2" class="form-control">{{ form_data.get('admin_notes','') }}</textarea>
+        </div>
+        <div style="display:flex;gap:var(--space-3);margin-top:var(--space-6);">
+          <button type="submit" class="btn btn--primary">Create Institution</button>
+          <a href="{{ url_for('admin.institutions') }}" class="btn btn--ghost">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </main>
+</div>
+{% endblock %}

@@ -1,0 +1,143 @@
+{% extends "app_base.html" %}
+{% block title %}{{ view.display_name }} — CampusConnect{% endblock %}
+{% block content %}
+<div style="max-width:720px;margin:var(--space-8) auto;padding:0 var(--space-4);">
+
+  {# Header #}
+  <div class="card" style="padding:var(--space-6);margin-bottom:var(--space-4);display:flex;gap:var(--space-5);align-items:flex-start;">
+    <div style="flex-shrink:0;">
+      {% if view.photo_filename %}
+      <img src="{{ url_for('profile.serve_photo', filename=view.photo_filename) }}"
+           alt="{{ view.display_name }}"
+           style="width:96px;height:96px;border-radius:50%;object-fit:cover;">
+      {% else %}
+      <div style="width:96px;height:96px;border-radius:50%;background:var(--color-surface);display:flex;align-items:center;justify-content:center;font-size:2.5rem;font-weight:700;color:var(--color-accent);">
+        {{ view.display_name[0].upper() }}
+      </div>
+      {% endif %}
+    </div>
+    <div style="flex:1;min-width:0;">
+      <h1 style="font-size:var(--text-2xl);font-weight:700;margin-bottom:var(--space-1);">{{ view.display_name }}</h1>
+      <p style="color:var(--color-text-muted);font-size:var(--text-sm);">Student</p>
+
+      {# ── Action buttons ─────────────────────────────────────── #}
+      <div style="margin-top:var(--space-3);display:flex;gap:var(--space-2);flex-wrap:wrap;">
+        {% if view.is_own_profile %}
+          <a href="{{ url_for('profile.edit_profile', unit_id=unit_id, user_uuid=view.user_id) }}"
+             class="btn btn--ghost btn--sm">Edit Profile</a>
+        {% elif rel is defined %}
+
+          {# --- BLOCKED BY ME: show Unblock only --- #}
+          {% if rel.is_blocked_by_me %}
+            <form method="post" action="{{ url_for('connect.unblock_user', unit_id=unit_id, target_id=view.user_id) }}" style="display:inline;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn--ghost btn--sm">Unblock</button>
+            </form>
+
+          {# --- BLOCKED BY THEM: limited actions --- #}
+          {% elif rel.is_blocking_me %}
+            <span style="font-size:var(--text-xs);color:var(--color-text-muted);">Actions unavailable.</span>
+
+          {# --- NORMAL states --- #}
+          {% elif rel.connection_state == 'connected' %}
+            {% if rel.can_message %}
+              <a href="{{ url_for('messages.conversation_with', unit_id=unit_id, peer_id=view.user_id) }}"
+                 class="btn btn--primary btn--sm">Message</a>
+            {% endif %}
+            <form method="post" action="{{ url_for('connect.remove_connection', unit_id=unit_id, conn_id=rel.connection.id) }}" style="display:inline;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn--ghost btn--sm">Connected ✓</button>
+            </form>
+            <form method="post" action="{{ url_for('connect.block_user', unit_id=unit_id, target_id=view.user_id) }}"
+                  style="display:inline;" onsubmit="return confirm('Block this user?');">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn--ghost btn--sm" style="color:var(--color-text-muted);">Block</button>
+            </form>
+
+          {% elif rel.connection_state == 'pending_sent' %}
+            <form method="post" action="{{ url_for('connect.cancel_request', unit_id=unit_id, conn_id=rel.connection.id) }}" style="display:inline;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn--ghost btn--sm">Request Sent</button>
+            </form>
+            <form method="post" action="{{ url_for('connect.block_user', unit_id=unit_id, target_id=view.user_id) }}"
+                  style="display:inline;" onsubmit="return confirm('Block this user?');">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn--ghost btn--sm" style="color:var(--color-text-muted);">Block</button>
+            </form>
+
+          {% elif rel.connection_state == 'pending_received' %}
+            <form method="post" action="{{ url_for('connect.accept_request', unit_id=unit_id, conn_id=rel.connection.id) }}" style="display:inline;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn--primary btn--sm">Accept</button>
+            </form>
+            <form method="post" action="{{ url_for('connect.reject_request', unit_id=unit_id, conn_id=rel.connection.id) }}" style="display:inline;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn--ghost btn--sm">Decline</button>
+            </form>
+            <form method="post" action="{{ url_for('connect.block_user', unit_id=unit_id, target_id=view.user_id) }}"
+                  style="display:inline;" onsubmit="return confirm('Block this user?');">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn--ghost btn--sm" style="color:var(--color-text-muted);">Block</button>
+            </form>
+
+          {% else %}
+            {# No connection #}
+            <form method="post" action="{{ url_for('connect.send_request', unit_id=unit_id, target_id=view.user_id) }}" style="display:inline;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn--primary btn--sm">Connect</button>
+            </form>
+            <form method="post" action="{{ url_for('connect.block_user', unit_id=unit_id, target_id=view.user_id) }}"
+                  style="display:inline;" onsubmit="return confirm('Block this user?');">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn--ghost btn--sm" style="color:var(--color-text-muted);">Block</button>
+            </form>
+          {% endif %}
+
+        {% endif %}{# /else own profile #}
+      </div>
+    </div>
+  </div>
+
+  {# Bio #}
+  {% if view.bio %}
+  <div class="card" style="padding:var(--space-5);margin-bottom:var(--space-4);">
+    <h2 style="font-size:var(--text-base);font-weight:600;margin-bottom:var(--space-2);">About</h2>
+    <p style="color:var(--color-text-muted);white-space:pre-wrap;">{{ view.bio }}</p>
+  </div>
+  {% endif %}
+
+  {# Skills #}
+  {% if view.skills_list %}
+  <div class="card" style="padding:var(--space-5);margin-bottom:var(--space-4);">
+    <h2 style="font-size:var(--text-base);font-weight:600;margin-bottom:var(--space-3);">Skills</h2>
+    <div style="display:flex;flex-wrap:wrap;gap:var(--space-2);">
+      {% for skill in view.skills_list %}
+      <span style="background:var(--color-surface);border:1px solid var(--color-border);border-radius:9999px;padding:2px 12px;font-size:var(--text-sm);">{{ skill }}</span>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {# Interests #}
+  {% if view.interests_list %}
+  <div class="card" style="padding:var(--space-5);margin-bottom:var(--space-4);">
+    <h2 style="font-size:var(--text-base);font-weight:600;margin-bottom:var(--space-3);">Interests</h2>
+    <div style="display:flex;flex-wrap:wrap;gap:var(--space-2);">
+      {% for interest in view.interests_list %}
+      <span style="background:var(--color-surface);border:1px solid var(--color-border);border-radius:9999px;padding:2px 12px;font-size:var(--text-sm);">{{ interest }}</span>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {# Portfolio #}
+  {% if view.portfolio_url %}
+  <div class="card" style="padding:var(--space-5);margin-bottom:var(--space-4);">
+    <h2 style="font-size:var(--text-base);font-weight:600;margin-bottom:var(--space-2);">Links</h2>
+    <a href="{{ view.portfolio_url }}" target="_blank" rel="noopener noreferrer"
+       style="color:var(--color-accent);">{{ view.portfolio_url }}</a>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "app_base.html" %}
+{% block title %}Report Detail — CampusConnect{% endblock %}
+{% block content %}
+<div style="max-width:600px;margin:var(--space-8) auto;padding:0 var(--space-4);">
+  <a href="{{ url_for('moderation.queue', unit_id=unit_id) }}" class="btn btn--ghost btn--sm" style="margin-bottom:var(--space-4);">← Queue</a>
+  <div class="card" style="padding:var(--space-6);">
+    <h1 style="font-size:var(--text-xl);font-weight:700;margin-bottom:var(--space-4);">Report Detail</h1>
+    <table style="font-size:var(--text-sm);border-collapse:collapse;width:100%;margin-bottom:var(--space-5);">
+      <tr><td style="padding:var(--space-2) var(--space-3) var(--space-2) 0;color:var(--color-text-muted);">Target</td><td>{{ report.target_type.value }} — {{ report.target_id[:12] }}…</td></tr>
+      <tr><td style="padding:var(--space-2) var(--space-3) var(--space-2) 0;color:var(--color-text-muted);">Reason</td><td>{{ report.reason }}</td></tr>
+      <tr><td style="padding:var(--space-2) var(--space-3) var(--space-2) 0;color:var(--color-text-muted);">Status</td><td>{{ report.status.value }}</td></tr>
+      <tr><td style="padding:var(--space-2) var(--space-3) var(--space-2) 0;color:var(--color-text-muted);">Submitted</td><td>{{ report.created_at.strftime('%d %b %Y, %H:%M') }}</td></tr>
+    </table>
+    {% if report.details %}
+    <div class="card" style="padding:var(--space-4);margin-bottom:var(--space-5);background:var(--color-surface);">
+      <p style="font-size:var(--text-sm);">{{ report.details }}</p>
+    </div>
+    {% endif %}
+
+    {% if report.status.value == 'PENDING' %}
+    <form method="post" action="{{ url_for('moderation.take_action', unit_id=unit_id, report_id=report.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div style="margin-bottom:var(--space-4);">
+        <label style="font-size:var(--text-sm);font-weight:600;display:block;margin-bottom:var(--space-1);">Action</label>
+        <select name="action_type" style="background:var(--color-bg);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-2);color:var(--color-text);">
+          {% for a in action_types %}
+          <option value="{{ a.value }}">{{ a.value.replace('_',' ').title() }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div style="margin-bottom:var(--space-4);">
+        <label style="font-size:var(--text-sm);font-weight:600;display:block;margin-bottom:var(--space-1);">Notes (internal)</label>
+        <textarea name="notes" rows="3" style="width:100%;background:var(--color-bg);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--space-3);color:var(--color-text);resize:vertical;"></textarea>
+      </div>
+      <button class="btn btn--primary">Submit Action</button>
+    </form>
+    {% else %}
+    <p style="color:var(--color-text-muted);">This report has already been reviewed ({{ report.status.value }}).</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

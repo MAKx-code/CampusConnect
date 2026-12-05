@@ -1,0 +1,19 @@
+{% extends "app_base.html" %}
+{% block title %}Select Campus Profile — CampusConnect{% endblock %}
+{% block content %}
+<div style="max-width:540px;margin:var(--space-8) auto;padding:0 var(--space-4);">
+  <h1 style="font-size:var(--text-2xl);font-weight:700;margin-bottom:var(--space-2);">Select Campus</h1>
+  <p style="color:var(--color-text-muted);margin-bottom:var(--space-6);">You have profiles at multiple campuses. Choose one to view.</p>
+
+  {% for fp in profiles %}
+  <div class="card" style="padding:var(--space-4);margin-bottom:var(--space-3);display:flex;align-items:center;justify-content:space-between;">
+    <div>
+      <div style="font-weight:600;">{{ fp.unit.name if fp.unit else fp.unit_id }}</div>
+      <div style="font-size:var(--text-xs);color:var(--color-muted);">{{ fp.display_name }}</div>
+    </div>
+    <a href="{{ url_for('profile.view_profile', unit_id=fp.unit_id, user_uuid=fp.user_id) }}"
+       class="btn btn--ghost btn--sm">View</a>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

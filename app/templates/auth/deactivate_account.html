@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Deactivate Account{% endblock %}
+
+{% block content %}
+<div style="min-height:80vh;display:flex;align-items:center;justify-content:center;padding:var(--space-6);">
+  <div class="card" style="width:100%;max-width:460px;padding:var(--space-8);">
+
+    <div style="text-align:center;margin-bottom:var(--space-6);">
+      <div style="width:56px;height:56px;border-radius:50%;background:rgba(245,158,11,0.15);display:inline-flex;align-items:center;justify-content:center;font-size:1.8rem;margin-bottom:var(--space-4);">⏸</div>
+      <h1 style="font-size:var(--text-2xl);font-weight:700;margin:0;">Deactivate Account</h1>
+      <p style="color:var(--color-muted);margin-top:var(--space-2);">This is a temporary deactivation.</p>
+    </div>
+
+    <div class="alert alert--warning" style="margin-bottom:var(--space-5);">
+      Your account will be deactivated immediately. You will not be able to log in until
+      you contact support to reactivate it.
+    </div>
+
+    {% if error %}
+    <div class="alert alert--danger" style="margin-bottom:var(--space-4);">{{ error }}</div>
+    {% endif %}
+
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <div class="form-group" style="margin-bottom:var(--space-5);">
+        <label for="password" class="form-label">Confirm your password</label>
+        <input type="password" id="password" name="password" class="input" required
+               autocomplete="current-password" placeholder="Enter your password" />
+      </div>
+      <button type="submit" class="btn btn--warning" style="width:100%;margin-bottom:var(--space-3);">
+        Deactivate My Account
+      </button>
+    </form>
+    <a href="{{ url_for('auth.dashboard_redirect') }}" class="btn btn--ghost" style="width:100%;text-align:center;">Cancel</a>
+
+  </div>
+</div>
+{% endblock %}

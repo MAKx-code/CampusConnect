@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}500 — Server Error{% endblock %}
+{% block meta_description %}An unexpected error occurred. Our team has been notified.{% endblock %}
+
+{% block extra_css %}
+<style>
+  .error-page {
+    min-height: calc(100vh - 64px);
+    padding-top: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-inline: var(--space-6);
+  }
+
+  .error-page__inner {
+    text-align: center;
+    max-width: 540px;
+  }
+
+  .error-page__code {
+    font-size: clamp(5rem, 15vw, 9rem);
+    font-weight: 800;
+    line-height: 1;
+    color: var(--color-danger);
+    letter-spacing: -0.05em;
+    opacity: 0.8;
+    margin-bottom: var(--space-4);
+  }
+
+  .error-page__title {
+    font-size: var(--text-3xl);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text);
+    margin-bottom: var(--space-4);
+  }
+
+  .error-page__message {
+    font-size: var(--text-base);
+    color: var(--color-text-muted);
+    line-height: var(--line-height-relaxed);
+    margin-bottom: var(--space-8);
+  }
+
+  .error-page__actions {
+    display: flex;
+    gap: var(--space-4);
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="error-page">
+  <div class="error-page__inner">
+    <div class="error-page__code" aria-hidden="true">500</div>
+    <h1 class="error-page__title">Something went wrong</h1>
+    <p class="error-page__message">
+      An unexpected error occurred on our end. We have been notified and are
+      working to fix it. Please try again in a few moments. If the problem
+      persists, contact our support team.
+    </p>
+    <div class="error-page__actions">
+      <a href="{{ url_for('public.landing') }}" class="btn btn--primary">Go home</a>
+      <a href="/support" class="btn btn--ghost">Contact support</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,332 @@
+{% extends "app_base.html" %}
+{% block title %}{{ peer_name }} — CampusConnect{% endblock %}
+{% block content %}
+<div style="max-width:720px;margin:var(--space-8) auto;padding:0 var(--space-4);">
+  <div style="display:flex;align-items:center;gap:var(--space-4);margin-bottom:var(--space-6);">
+    {% if peer_id %}
+    <a href="{{ url_for('profile.view_profile', unit_id=unit_id, user_uuid=peer_id) }}" style="font-size:var(--text-xl);font-weight:700;text-decoration:none;color:var(--color-text);">{{ peer_name }}</a>
+    {% else %}
+    <span style="font-size:var(--text-xl);font-weight:700;">{{ peer_name }}</span>
+    {% endif %}
+    <a href="{{ url_for('messages.conversation_list', unit_id=unit_id) }}" class="btn btn--ghost btn--sm" style="margin-left:auto;">← All Messages</a>
+  </div>
+
+  <div id="thread" style="min-height:300px;max-height:60vh;overflow-y:auto;border:1px solid var(--color-border);border-radius:var(--radius);padding:var(--space-4);margin-bottom:var(--space-4);background:var(--color-surface);">
+    {% if messages %}
+      {% for msg in messages %}
+      <div id="msg-{{ msg.id }}" style="margin-bottom:var(--space-3);display:flex;flex-direction:column;align-items:{% if msg.sender_id == current_user.id %}flex-end{% else %}flex-start{% endif %};">
+        <span style="font-size:var(--text-xs);color:var(--color-text-muted);margin-bottom:2px;">{% if msg.sender_id == current_user.id %}{{ my_name }}{% else %}{{ peer_name }}{% endif %}</span>
+        <div style="max-width:70%;padding:var(--space-2) var(--space-3);border-radius:var(--radius);background:{% if msg.sender_id == current_user.id %}var(--color-accent){% else %}var(--color-bg){% endif %};color:{% if msg.sender_id == current_user.id %}#fff{% else %}var(--color-text){% endif %};border:1px solid var(--color-border);">
+          {% if msg.is_deleted %}
+          <em style="opacity:0.6;">(message deleted)</em>
+          {% else %}
+          <span class="msg-body">{{ msg.body }}</span>
+          {% endif %}
+        </div>
+        <span style="font-size:var(--text-xs);color:var(--color-text-muted);margin-top:2px;display:flex;align-items:center;gap:var(--space-2);">
+          {{ msg.sent_at.strftime('%d %b %H:%M') }}
+          {% if msg.is_edited and not msg.is_deleted %}
+          <em style="font-size:var(--text-xs);opacity:0.75;">(edited)</em>
+          {% endif %}
+          {% if msg.sender_id == current_user.id and not msg.is_deleted %}
+          · <button type="button"
+                    class="edit-msg-btn"
+                    data-msg-id="{{ msg.id }}"
+                    style="background:none;border:none;padding:0;color:var(--color-text-muted);cursor:pointer;font-size:var(--text-xs);">Edit</button>
+          · <form method="post" action="{{ url_for('messages.delete_message', unit_id=unit_id, msg_id=msg.id) }}" style="display:inline;" onsubmit="return confirm('Delete this message?');">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button style="background:none;border:none;padding:0;color:var(--color-text-muted);cursor:pointer;font-size:var(--text-xs);">Delete</button>
+            </form>
+          {% endif %}
+        </span>
+        {# Inline edit form (hidden by default) #}
+        {% if msg.sender_id == current_user.id and not msg.is_deleted %}
+        <div class="edit-form-wrap" id="edit-wrap-{{ msg.id }}" style="display:none;margin-top:var(--space-2);max-width:70%;">
+          <form method="post" action="{{ url_for('messages.edit_message', unit_id=unit_id, msg_id=msg.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="text" name="body" value="{{ msg.body }}" maxlength="2000" required
+                   style="width:100%;background:var(--color-bg);border:1px solid var(--color-border);border-radius:var(--radius-md);padding:var(--space-2);color:var(--color-text);font-size:var(--text-sm);">
+            <div style="display:flex;gap:var(--space-2);margin-top:var(--space-1);">
+              <button class="btn btn--primary btn--sm">Save</button>
+              <button type="button" class="cancel-edit-btn" data-msg-id="{{ msg.id }}" class="btn btn--ghost btn--sm">Cancel</button>
+            </div>
+          </form>
+        </div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    {% else %}
+      <p id="thread-empty-msg" style="color:var(--color-text-muted);text-align:center;margin-top:var(--space-8);">No messages yet. Say hello!</p>
+    {% endif %}
+  </div>
+
+  {% if can_send %}
+  <form method="post" action="{% if conv %}{{ url_for('messages.thread_by_id', unit_id=unit_id, conv_id=conv.id) }}{% else %}{{ url_for('messages.conversation_with', unit_id=unit_id, peer_id=peer_id) }}{% endif %}" style="display:flex;gap:var(--space-3);">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input class="form-input" type="text" name="body" placeholder="Type a message…" style="flex:1;" maxlength="2000" autocomplete="off" required>
+    <button class="btn btn--primary">Send</button>
+  </form>
+  {% else %}
+  <p style="color:var(--color-text-muted);font-size:var(--text-sm);">
+    {% if eligibility == 'DEFERRED_DEPENDENCY' %}
+      Messaging faculty requires an accepted mentorship request (coming soon).
+    {% elif eligibility == 'BLOCKED' %}
+      You cannot send messages to this user.
+    {% elif eligibility == 'NO_CONNECTION' %}
+      You need an accepted connection to message this student.
+    {% elif eligibility == 'INACTIVE' %}
+      This conversation is no longer active.
+    {% else %}
+      Messaging is not available.
+    {% endif %}
+  </p>
+  {% endif %}
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ── Static context injected at render time ──────────────────────────────────
+  var CURRENT_USER_ID = {{ current_user.id | tojson }};
+  var MY_NAME         = {{ my_name | tojson }};
+  var PEER_NAME       = {{ peer_name | tojson }};
+  var UNIT_ID         = {{ unit_id | tojson }};
+  var CONV_ID         = {{ (conv.id if conv else '') | tojson }};
+  // CSRF token embedded once at render time and reused for all AJAX POSTs.
+  // The token is session-bound and does not expire between polls.
+  var CSRF_TOKEN      = {{ csrf_token() | tojson }};
+  var CAN_SEND        = {{ 'true' if can_send else 'false' }};
+
+  var POLL_INTERVAL_MS = 5000; // 5 seconds
+
+  var thread = document.getElementById('thread');
+
+  // ── Auto-scroll to bottom on initial load ───────────────────────────────────
+  if (thread) thread.scrollTop = thread.scrollHeight;
+
+  // ── Toggle inline edit forms ─────────────────────────────────────────────────
+  document.querySelectorAll('.edit-msg-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var msgId = btn.dataset.msgId;
+      var wrap = document.getElementById('edit-wrap-' + msgId);
+      if (wrap) {
+        wrap.style.display = wrap.style.display === 'none' ? 'block' : 'none';
+        if (wrap.style.display === 'block') {
+          var input = wrap.querySelector('input[name="body"]');
+          if (input) input.focus();
+        }
+      }
+    });
+  });
+
+  document.querySelectorAll('.cancel-edit-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var msgId = btn.dataset.msgId;
+      var wrap = document.getElementById('edit-wrap-' + msgId);
+      if (wrap) wrap.style.display = 'none';
+    });
+  });
+
+  // ── Polling ──────────────────────────────────────────────────────────────────
+  // Only poll when there is an active conversation and the page can receive msgs.
+  if (!CONV_ID || !thread) return;
+
+  /**
+   * Determine the ID of the last message currently rendered in the thread DOM.
+   * Returns null when the thread is empty (no messages yet).
+   */
+  function getLastRenderedMsgId() {
+    // All server-rendered and JS-appended message wrappers carry id="msg-<uuid>".
+    var nodes = thread.querySelectorAll('[id^="msg-"]');
+    if (!nodes.length) return null;
+    return nodes[nodes.length - 1].id.slice(4); // strip "msg-" prefix
+  }
+
+  /**
+   * Format an ISO-8601 datetime string into "DD Mon HH:MM" for display.
+   * Falls back to the raw string on parse failure.
+   */
+  function formatTs(isoStr) {
+    try {
+      var d = new Date(isoStr);
+      var months = ['Jan','Feb','Mar','Apr','May','Jun',
+                    'Jul','Aug','Sep','Oct','Nov','Dec'];
+      var dd  = String(d.getDate()).padStart(2, '0');
+      var mon = months[d.getMonth()];
+      var hh  = String(d.getHours()).padStart(2, '0');
+      var mm  = String(d.getMinutes()).padStart(2, '0');
+      return dd + ' ' + mon + ' ' + hh + ':' + mm;
+    } catch (e) {
+      return isoStr;
+    }
+  }
+
+  /**
+   * Build a single message bubble element using safe DOM methods.
+   * No innerHTML is used anywhere — all user content is set via textContent.
+   *
+   * Mirrors the Jinja template structure exactly:
+   *   div#msg-{id}  (outer wrapper, flex column, align-items own/peer)
+   *     span        (sender name label)
+   *     div         (bubble background/colour)
+   *       em        (if deleted)   OR
+   *       span.msg-body  (body text)
+   *     span        (timestamp + edited tag — no edit/delete controls for
+   *                  newly polled messages; they appear after the next full
+   *                  page load or POST-redirect)
+   */
+  function buildMsgEl(msg) {
+    var isOwn = msg.sender_id === CURRENT_USER_ID;
+
+    // Outer wrapper
+    var wrap = document.createElement('div');
+    wrap.id = 'msg-' + msg.id;
+    wrap.style.cssText = [
+      'margin-bottom:var(--space-3)',
+      'display:flex',
+      'flex-direction:column',
+      'align-items:' + (isOwn ? 'flex-end' : 'flex-start'),
+    ].join(';');
+
+    // Sender name label
+    var nameSpan = document.createElement('span');
+    nameSpan.style.cssText = 'font-size:var(--text-xs);color:var(--color-text-muted);margin-bottom:2px;';
+    nameSpan.textContent = isOwn ? MY_NAME : PEER_NAME;
+    wrap.appendChild(nameSpan);
+
+    // Bubble
+    var bubble = document.createElement('div');
+    bubble.style.cssText = [
+      'max-width:70%',
+      'padding:var(--space-2) var(--space-3)',
+      'border-radius:var(--radius)',
+      'background:' + (isOwn ? 'var(--color-accent)' : 'var(--color-bg)'),
+      'color:' + (isOwn ? '#fff' : 'var(--color-text)'),
+      'border:1px solid var(--color-border)',
+    ].join(';');
+
+    if (msg.is_deleted) {
+      var em = document.createElement('em');
+      em.style.opacity = '0.6';
+      em.textContent = '(message deleted)';
+      bubble.appendChild(em);
+    } else {
+      var bodySpan = document.createElement('span');
+      bodySpan.className = 'msg-body';
+      bodySpan.textContent = msg.body; // safe — textContent never executes markup
+      bubble.appendChild(bodySpan);
+    }
+    wrap.appendChild(bubble);
+
+    // Timestamp line
+    var tsSpan = document.createElement('span');
+    tsSpan.style.cssText = [
+      'font-size:var(--text-xs)',
+      'color:var(--color-text-muted)',
+      'margin-top:2px',
+      'display:flex',
+      'align-items:center',
+      'gap:var(--space-2)',
+    ].join(';');
+    tsSpan.textContent = formatTs(msg.sent_at_iso);
+    if (msg.is_edited && !msg.is_deleted) {
+      var editedEm = document.createElement('em');
+      editedEm.style.cssText = 'font-size:var(--text-xs);opacity:0.75;';
+      editedEm.textContent = '(edited)';
+      tsSpan.appendChild(document.createTextNode(' '));
+      tsSpan.appendChild(editedEm);
+    }
+    wrap.appendChild(tsSpan);
+
+    return wrap;
+  }
+
+  /**
+   * POST to the mark-read endpoint with the given message ID.
+   * Fires-and-forgets — polling continues regardless of outcome.
+   */
+  function markRead(lastMsgId) {
+    var body = new URLSearchParams();
+    body.append('last_msg_id', lastMsgId);
+    body.append('csrf_token',  CSRF_TOKEN);
+    fetch(
+      '/messages/' + UNIT_ID + '/thread/' + CONV_ID + '/mark-read',
+      { method: 'POST', body: body, credentials: 'same-origin' }
+    ).catch(function () {});
+  }
+
+  /**
+   * One poll cycle:
+   *   1. GET /since?after_id=<lastId>
+   *   2. For each new message, build a safe DOM element and append it.
+   *   3. Remove the "No messages yet" placeholder if still present.
+   *   4. Scroll to bottom only if the user was already at (or near) the bottom.
+   *   5. POST mark-read for the last new message ID.
+   */
+  function poll() {
+    var lastId = getLastRenderedMsgId();
+    var url = '/messages/' + UNIT_ID + '/thread/' + CONV_ID + '/since';
+    if (lastId) url += '?after_id=' + encodeURIComponent(lastId);
+
+    fetch(url, { credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (!data || !data.messages || !data.messages.length) return;
+
+        // Duplicate guard: skip any message already in the DOM.
+        var newMsgs = data.messages.filter(function (m) {
+          return !document.getElementById('msg-' + m.id);
+        });
+        if (!newMsgs.length) return;
+
+        // Determine scroll position before appending.
+        // "At bottom" means within 60px of the scroll bottom.
+        var atBottom = (thread.scrollHeight - thread.scrollTop - thread.clientHeight) < 60;
+
+        // Remove the "No messages yet" placeholder if present.
+        var emptyMsg = document.getElementById('thread-empty-msg');
+        if (emptyMsg) emptyMsg.remove();
+
+        // Append new message elements.
+        newMsgs.forEach(function (msg) {
+          thread.appendChild(buildMsgEl(msg));
+        });
+
+        // Scroll to bottom only if the user was already there.
+        if (atBottom) thread.scrollTop = thread.scrollHeight;
+
+        // Advance read pointer to the last new message.
+        markRead(newMsgs[newMsgs.length - 1].id);
+      })
+      .catch(function () {});
+  }
+
+  // Start polling; pause when the tab is hidden to avoid wasteful requests.
+  var pollTimer = null;
+
+  function startPolling() {
+    if (pollTimer !== null) return;
+    pollTimer = setInterval(poll, POLL_INTERVAL_MS);
+  }
+
+  function stopPolling() {
+    if (pollTimer !== null) {
+      clearInterval(pollTimer);
+      pollTimer = null;
+    }
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') {
+      stopPolling();
+    } else {
+      poll();        // immediate catch-up poll on becoming visible again
+      startPolling();
+    }
+  });
+
+  startPolling();
+})();
+</script>
+{% endblock %}
